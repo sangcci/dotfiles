@@ -1,15 +1,15 @@
 {
-  "zoom": 1,
+  "zoom": 1.100000023841858,
   "sounds": {
     "enabled": true
   },
-  "font_ligatures": false,
-  "terminal_line_height": 1.4,
-  "terminal_cell_width": 0.8,
-  "terminal_scroll_speed": 1,
-  "minimum_contrast": 1,
   "font": "Jetendard",
+  "font_size": 13.0,
   "font_weight": 300,
-  "font_size": 13,
+  "font_ligatures": false,
+  "terminal_line_height": 1.399999976158142,
+  "terminal_cell_width": 0.800000011920929,
+  "terminal_scroll_speed": 1.0,
+  "minimum_contrast": 1.0,
   "theme": "vesper"
 }
