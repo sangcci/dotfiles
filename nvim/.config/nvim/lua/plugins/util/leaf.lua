@@ -16,8 +16,9 @@ local function open_leaf()
 		vim.cmd("write")
 	end
 
-	vim.cmd("vsplit")
-	vim.cmd.terminal({ args = { "leaf", "--watch", file } })
+	vim.cmd("vnew")
+	-- :terminal은 인자를 공백으로 이어 붙이므로, 경로가 쪼개지지 않게 리스트로 직접 실행한다.
+	vim.fn.jobstart({ "leaf", "--watch", file }, { term = true })
 	vim.cmd("startinsert")
 end
 
