@@ -121,10 +121,6 @@
       "rev": "ba1684984424856a3df8dd62078915f2620b99da",
       "src": "https://github.com/jtprogru/pack-ui.nvim"
     },
-    "peek.nvim": {
-      "rev": "5820d937d5414baea5f586dc2a3d912a74636e5b",
-      "src": "https://github.com/toppair/peek.nvim"
-    },
     "plenary.nvim": {
       "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
       "src": "https://github.com/nvim-lua/plenary.nvim"
@@ -157,10 +153,6 @@
     "undotree": {
       "rev": "6fa6b57cda8459e1e4b2ca34df702f55242f4e4d",
       "src": "https://github.com/mbbill/undotree"
-    },
-    "vellum.nvim": {
-      "rev": "4ec5d4979f7d3fb08a799a432a71b4c7feee9144",
-      "src": "https://github.com/blackhat-7/vellum.nvim"
     },
     "vesper.nvim": {
       "rev": "1717b1ad657c94bec3fc2bdebb0c55452d9fe46d",

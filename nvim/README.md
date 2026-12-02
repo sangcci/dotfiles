@@ -44,7 +44,7 @@ nvim/.config/nvim/
 | Explorer | neo-tree.nvim |
 | Git | diffview.nvim, gitsigns.nvim |
 | UI / utils | alpha-nvim, slimline.nvim, which-key, fidget, dropbar, herdr-nvim-nav |
-| Markdown preview | peek.nvim, vellum.nvim |
+| Markdown preview | leaf (CLI) |
 
 ## Notes
 

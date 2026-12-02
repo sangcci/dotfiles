@@ -36,11 +36,10 @@ require("plugins.git.gitsigns")
 
 -- Util
 require("plugins.util.fidget")
-require("plugins.util.peek")
 require("plugins.util.herdr-nav")
 require("plugins.util.which-key")
 require("plugins.util.dropbar")
-require("plugins.util.vellum")
+require("plugins.util.leaf")
 
 -- LSP
 require("lsp.lsp-configs")
