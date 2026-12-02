@@ -16,8 +16,8 @@ window-padding-x = 30
 window-padding-y = 30
 split-divider-color = #ffffff
 
-# --- Scroll (defaults: precision 1, discrete 3; 3x) ---
-mouse-scroll-multiplier = precision:3,discrete:9
+# --- Scroll (defaults: precision 1, discrete 3) ---
+mouse-scroll-multiplier = precision:1,discrete:3
 
 # --- macOS Option as Alt (for nvim keybindings) ---
 macos-option-as-alt = true
