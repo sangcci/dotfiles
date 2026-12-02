@@ -31,6 +31,7 @@ require("plugins.formatter.conform")
 require("plugins.explorer.neo-tree")
 
 -- Git
+require("plugins.git.atlas")
 require("plugins.git.diffview")
 require("plugins.git.gitsigns")
 

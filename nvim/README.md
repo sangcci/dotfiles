@@ -42,7 +42,7 @@ nvim/.config/nvim/
 | Editor | treesitter, conform, autopairs, surround, Comment.nvim, indent-blankline, undotree |
 | Finder | telescope.nvim, telescope-cmdline.nvim |
 | Explorer | neo-tree.nvim |
-| Git | diffview.nvim, gitsigns.nvim |
+| Git | atlas.nvim, diffview.nvim, gitsigns.nvim |
 | UI / utils | alpha-nvim, slimline.nvim, which-key, fidget, dropbar, herdr-nvim-nav |
 | Markdown preview | leaf (CLI) |
 
@@ -50,4 +50,4 @@ nvim/.config/nvim/
 
 - Plugin specs are declared close to each plugin config via `vim.pack.add`.
 - `nvim-pack-lock.json` tracks resolved plugin revisions.
-- Git: `<leader>gg` opens Diffview; `<leader>gc` closes it; `<leader>gh` opens history; `<leader>gf` opens current file history; `<leader>gr` reviews the current branch against its PR base branch (or, without a PR, the nearest local ancestor branch such as a stacked parent, otherwise the default branch) with LSP available on the right side.
+- Git: `<leader>gl` lists GitHub pull requests and `<leader>gI` lists issues in Atlas (uses the `gh` login), scoped to the repository Neovim was started in or the repositories up to two levels below that folder; `<leader>gg` opens Diffview; `<leader>gc` closes it; `<leader>gh` opens history; `<leader>gf` opens current file history; `<leader>gr` reviews the current branch against its PR base branch (or, without a PR, the nearest local ancestor branch such as a stacked parent, otherwise the default branch) with LSP available on the right side.

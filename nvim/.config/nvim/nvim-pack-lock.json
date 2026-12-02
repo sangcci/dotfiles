@@ -8,6 +8,10 @@
       "rev": "4ba26e41990c11620c96c0e1cff20eab65efde4a",
       "src": "https://github.com/goolord/alpha-nvim"
     },
+    "atlas.nvim": {
+      "rev": "112cf84cd693585c6f02b7d578b63a28f7aee5ee",
+      "src": "https://github.com/emrearmagan/atlas.nvim"
+    },
     "blink-emoji.nvim": {
       "rev": "dff709139ad5389fb55ebab026e75278a12b325a",
       "src": "https://github.com/moyiz/blink-emoji.nvim"
