@@ -63,6 +63,7 @@ Personal dotfiles managed mainly by GNU Stow. The setup is optimized for **macOS
 ├── nix/           nix-darwin config
 ├── nvim/          Neovim config
 ├── obsidian/      Obsidian CSS snippets
+├── rex/           Rex terminal multiplexer key bindings (init.lua)
 ├── tuicr/         tuicr code-review TUI config and theme
 ├── vscode/        Deprecated VS Code config
 ├── yazi/          Yazi config and flavors
@@ -91,6 +92,7 @@ stow yazi
 stow aerospace
 stow jankyborders
 stow obsidian
+stow rex
 stow tuicr
 stow --ignore='^README\.md$' leaf
 stow anki
