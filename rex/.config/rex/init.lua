@@ -26,11 +26,15 @@ rex.action{
 }
 rex.bind("shift+cmd+w", "confirm_session_close")
 
--- Pane focus
-rex.bind("ctrl+h", "pane.focus", { direction = "left" })
-rex.bind("ctrl+j", "pane.focus", { direction = "down" })
-rex.bind("ctrl+k", "pane.focus", { direction = "up" })
-rex.bind("ctrl+l", "pane.focus", { direction = "right" })
+-- Sessions
+rex.bind("alt+shift+n", "session.next")
+rex.bind("alt+shift+p", "session.previous")
+
+-- Pane focus (with shift, so Ctrl+h/j/k/l still reach programs such as nvim)
+rex.bind("ctrl+shift+h", "pane.focus", { direction = "left" })
+rex.bind("ctrl+shift+j", "pane.focus", { direction = "down" })
+rex.bind("ctrl+shift+k", "pane.focus", { direction = "up" })
+rex.bind("ctrl+shift+l", "pane.focus", { direction = "right" })
 
 -- Theme: Rex keeps its theme in app settings, not in this file. This action
 -- imports the Vesper theme from the dotfiles Ghostty package and selects it.
