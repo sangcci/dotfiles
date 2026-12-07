@@ -10,32 +10,27 @@ if (vim.env.HERDR_PANE_ID or "") ~= "" then
 end
 
 local terminal_id = vim.env.HC_TERMINAL_ID or ""
-if terminal_id == "" then
-	return
-end
 
--- app의 nvim-nav mod가 이 파일로 터미널에 nvim이 떠 있는지 확인하고, 파일 열기에도 같은 주소를 쓴다.
-local marker = (vim.env.XDG_CACHE_HOME or vim.fn.expand("~/.cache")) .. "/herdr-app/nvim/" .. terminal_id
-local group = vim.api.nvim_create_augroup("HerdrAppNav", { clear = true })
+if terminal_id ~= "" then
+	-- app의 nvim-nav mod가 이 파일로 터미널에 nvim이 떠 있는지 확인하고, 파일 열기에도 같은 주소를 쓴다.
+	local marker = (vim.env.XDG_CACHE_HOME or vim.fn.expand("~/.cache")) .. "/herdr-app/nvim/" .. terminal_id
+	local group = vim.api.nvim_create_augroup("HerdrAppNav", { clear = true })
 
-local function write_marker()
 	vim.fn.mkdir(vim.fn.fnamemodify(marker, ":h"), "p")
 	vim.fn.writefile({ vim.v.servername }, marker)
+	vim.api.nvim_create_autocmd("VimLeavePre", {
+		group = group,
+		callback = function()
+			vim.fn.delete(marker)
+		end,
+	})
 end
-
-write_marker()
-vim.api.nvim_create_autocmd("VimLeavePre", {
-	group = group,
-	callback = function()
-		vim.fn.delete(marker)
-	end,
-})
 
 local function go(direction, wincmd)
 	return function()
 		local before = vim.api.nvim_get_current_win()
 		vim.cmd("wincmd " .. wincmd)
-		if vim.api.nvim_get_current_win() == before then
+		if terminal_id ~= "" and vim.api.nvim_get_current_win() == before then
 			vim.system({ "herdr-app", "do", "pane.go", vim.json.encode({ direction = direction }) })
 		end
 	end
