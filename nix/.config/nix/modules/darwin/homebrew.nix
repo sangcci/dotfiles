@@ -23,7 +23,6 @@
       "discord"
       "figma"
       "brave-browser"
-      "cmux"
       "kitty"
       "linearmouse"
       "notion"
@@ -32,7 +31,6 @@
       "stats"
       "testcontainers-desktop"
       "thaw"
-      "zed"
     ];
   };
 }

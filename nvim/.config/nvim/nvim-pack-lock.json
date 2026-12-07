@@ -50,10 +50,6 @@
       "rev": "dc7698f932792a764d3db95fedee26c38e728355",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
     },
-    "herdr-nvim-nav": {
-      "rev": "ec047fd6d8d0269d54a34e9405af28d8aad4c8f0",
-      "src": "https://github.com/aimdevlee/herdr-nvim-nav"
-    },
     "indent-blankline.nvim": {
       "rev": "f1e186e44d3b7f9ae918008e2c28ce37c6023d2d",
       "src": "https://github.com/lukas-reineke/indent-blankline.nvim"

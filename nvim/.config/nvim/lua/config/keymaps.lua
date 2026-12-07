@@ -9,6 +9,10 @@ vim.opt.timeoutlen = 200
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Remove search highlights" })
 
 -- Window
+vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Window left" })
+vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Window down" })
+vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Window up" })
+vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Window right" })
 vim.keymap.set("n", "<leader>wv", ":vsplit<cr>", { desc = "Split Vertical" })
 vim.keymap.set("n", "<leader>wh", ":split<cr>", { desc = "Split Horizontal" })
 

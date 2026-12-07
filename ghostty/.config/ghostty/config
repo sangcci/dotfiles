@@ -1,5 +1,4 @@
-# Ghostty config. cmux reads this file for terminal rendering, so the same
-# settings apply to both apps. App-level settings live in ../cmux/cmux.json.
+# Ghostty config.
 
 # --- Font ---
 font-family = Jetendard
