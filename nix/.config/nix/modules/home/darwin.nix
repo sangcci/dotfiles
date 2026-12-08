@@ -29,10 +29,6 @@ let
       source = "obsidian/.obsidian/snippets";
     }
     {
-      target = ".config/wallpaper-theme";
-      source = "wallpaper-theme/.config/wallpaper-theme";
-    }
-    {
       target = ".local/bin/theme-sync";
       source = "wallpaper-theme/.local/bin/theme-sync";
     }

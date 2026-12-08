@@ -1,0 +1,6 @@
+# Only .local/bin/theme-sync belongs in $HOME; the rest is the Python project.
+^/src
+^/tests
+^/pyproject\.toml
+^/README\.md
+^/\.stow-local-ignore
