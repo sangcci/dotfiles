@@ -54,8 +54,10 @@ local groups = {
 	ColorColumn = { bg = c.bg_alt },
 	WinSeparator = { fg = c.border },
 	VertSplit = { link = "WinSeparator" },
-	StatusLine = { fg = c.text, bg = c.bg_raised },
-	StatusLineNC = { fg = c.comment, bg = c.bg_alt },
+	-- No background, like the editor: a terminal cannot blend partial alpha,
+	-- so transparent here means the terminal's own blurred background.
+	StatusLine = { fg = c.text },
+	StatusLineNC = { fg = c.comment },
 	WinBar = { fg = c.fg_muted },
 	WinBarNC = { fg = c.comment },
 	TabLine = { fg = c.comment },
@@ -238,10 +240,13 @@ local groups = {
 	NeoTreeGitModified = { fg = c.yellow },
 	NeoTreeGitDeleted = { fg = c.red },
 	NeoTreeGitUntracked = { fg = c.accent2 },
+	NeoTreeIndentMarker = { fg = c.text },
+	NeoTreeExpander = { fg = c.text },
 
-	-- indent-blankline
-	IblIndent = { fg = c.bg_raised },
-	IblScope = { fg = c.surface2 },
+	-- indent-blankline: light guides read better than dark ones on the
+	-- translucent background; the current scope takes the accent.
+	IblIndent = { fg = c.text },
+	IblScope = { fg = c.accent },
 }
 
 for name, spec in pairs(groups) do
