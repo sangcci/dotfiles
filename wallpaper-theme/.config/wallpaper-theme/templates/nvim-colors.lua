@@ -241,9 +241,6 @@ local groups = {
 	NeoTreeGitDeleted = { fg = c.red },
 	NeoTreeGitUntracked = { fg = c.accent2 },
 	NeoTreeIndentMarker = { fg = c.text },
-	-- Same color as the cursor line, so the bar hides the markers on its row
-	-- (see plugins/explorer/neo-tree.lua).
-	NeoTreeIndentMarkerCursorLine = { fg = c.bg_alt },
 	NeoTreeExpander = { fg = c.text },
 
 	-- indent-blankline: light guides read better than dark ones on the
