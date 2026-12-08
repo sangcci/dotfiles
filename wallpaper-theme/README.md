@@ -1,137 +1,112 @@
 # wallpaper-theme
 
-Generates one color palette from the current macOS wallpaper and writes it as a theme for every program in these dotfiles. A launchd agent runs it whenever the wallpaper changes.
+macOS 배경화면을 바꾸면 터미널, 에디터, CLI 도구의 색도 배경화면에 어울리게 자동으로 바뀐다. 따로 고를 테마는 없고, 색은 모두 배경화면에서 가져온다.
 
-It is a standard Python project in the src layout, with only the standard library and macOS `sips` as dependencies, so it runs without installing anything:
+## 사용법
+
+배경화면을 바꾸면 테마가 자동으로 바뀐다. 직접 실행할 때는 다음 명령을 쓴다.
+
+```zsh
+theme-sync                          # 배경화면이 바뀌었으면 테마를 다시 만듦
+theme-sync --force                  # 바뀌지 않았어도 다시 만듦
+theme-sync --print ~/Pictures/a.jpg # 파일은 건드리지 않고 이 사진으로 만든 색만 보여 줌
+```
+
+처음 한 번은 다음 두 가지를 설정해야 한다.
+
+- Rex: 설정의 General에서 Remote Control을 켬
+- Claude Code: `/theme`에서 `custom:wallpaper`를 고름
+
+## 적용되는 프로그램
+
+| 프로그램 | 새 색이 보이는 시점 |
+|----------|---------------------|
+| Rex, Kitty, Neovim, Zed | 바로 |
+| Ghostty | 설정을 다시 불러올 때 |
+| fzf, bat, tuicr | 다음에 실행할 때 |
+| yazi, ZQLZ | 다시 시작할 때 |
+| Claude Code | 처음 한 번 `/theme`에서 골라 두면 이후 자동으로 따라감 |
+
+각 프로그램은 자기 테마 기능으로 `wallpaper`라는 테마를 쓴다. 예를 들어 Neovim은 `:colorscheme wallpaper`를, Ghostty는 `theme = wallpaper`를 쓴다.
+
+## 동작 방식
+
+배경화면이 바뀌면 다음 다섯 단계가 차례로 일어난다.
+
+```mermaid
+flowchart LR
+    change([배경화면 변경]) --> find["1. 배경화면<br/>이미지 찾기"]
+    find --> colors["2. 이미지에서<br/>색 뽑기"]
+    colors --> palette["3. 테마 색<br/>정하기"]
+    palette --> files["4. 프로그램마다<br/>테마 파일 쓰기"]
+    files --> reload["5. 열려 있는 앱에<br/>바로 적용"]
+```
+
+1. macOS의 배경화면 설정 파일을 읽어 지금 배경화면의 이미지 파일을 찾는다.
+2. 이미지를 작게 줄인 뒤 픽셀 색을 읽고, 비슷한 색끼리 묶어 대표 색 10개를 고른다.
+3. 대표 색으로 배경, 글자, 강조색, 빨강과 초록 같은 터미널 색을 정한다.
+4. 프로그램마다 준비한 템플릿에 색을 채워 각 프로그램이 읽는 위치에 저장한다.
+5. Rex, Kitty, Neovim처럼 실행 중에 테마를 바꿀 수 있는 앱에 새 테마를 바로 적용한다.
+
+macOS는 배경화면과 관계없는 설정이 바뀔 때도 이 과정을 실행한다. 그래서 `theme-sync`는 이미지가 지난번과 같으면 1단계 뒤에 바로 끝난다.
+
+### 색을 고르는 기준
+
+- 배경은 배경화면에서 가장 많이 쓰인 색을 아주 어둡게 만든 색이다. 밝은 배경화면이어도 테마는 어둡다.
+- 강조색은 배경화면에서 가장 눈에 띄는 색이다.
+- 빨강, 초록 같은 터미널 색은 원래 색을 지키면서 배경화면 색 쪽으로 조금만 기운다. 오류는 여전히 빨갛게 보인다.
+- 글자 색은 배경과 대비가 4.5:1 이상이다. 웹 접근성 기준(WCAG)에서 글자를 읽기 쉽다고 보는 값이다.
+
+## 테마가 바뀌지 않을 때
+
+먼저 로그 `~/Library/Logs/wallpaper-theme.log`를 확인한다. 이미지를 찾지 못했거나 앱 적용에 실패하면 이유가 여기에 남는다.
+
+배경화면 종류에 따라 자동으로 바뀌지 않는 경우가 있다.
+
+| 배경화면 | 자동 적용 | 이유 |
+|----------|-----------|------|
+| 직접 고른 사진, Aerial | 됨 | 이미지 파일이 있음 |
+| Tahoe, Sequoia | 됨 | macOS에 들어 있는 이미지를 씀 |
+| Sonoma, Dynamic | 안 됨 | macOS가 자동 실행 작업에는 이미지를 숨김. `theme-sync`를 직접 실행하면 됨 |
+| Macintosh, Gradient | 안 됨 | 화면에 바로 그리는 배경화면이라 이미지 파일이 없음 |
+
+이미지를 찾지 못하면 `theme-sync`는 테마를 바꾸지 않고 그대로 둔다.
+
+Rex만 바뀌지 않으면 Remote Control이 켜져 있는지 확인한다.
+
+## 코드 구조
+
+이 패키지는 표준 Python 프로젝트 구조(src 레이아웃)를 따른다. 표준 라이브러리와 macOS 기본 명령 `sips`만 쓰므로 따로 설치할 것이 없다.
 
 ```text
 wallpaper-theme/
-├── pyproject.toml              # project metadata; declares the theme-sync command
-├── .local/bin/theme-sync       # launcher linked into ~/.local/bin; runs the package from src
+├── pyproject.toml          # 프로젝트 정보
+├── .local/bin/theme-sync   # 실행 파일. src의 코드를 바로 실행함
 ├── src/wallpaper_theme/
-│   ├── cli.py                  # arguments, change detection, the steps in order
-│   ├── wallpaper.py            # which image stands for the current wallpaper
-│   ├── pixels.py               # sips downscale and BMP decoding
-│   ├── color.py                # OKLab color math and the Color type
-│   ├── palette.py              # pixels to named colors
-│   ├── output.py               # templates, their targets, and writing them
-│   ├── apps.py                 # live reload of running apps
-│   └── templates/              # one template per theme format
-└── tests/                      # one test file per module
+│   ├── cli.py              # 명령 인자를 읽고 단계를 차례로 실행
+│   ├── wallpaper.py        # 1단계: 배경화면 이미지 찾기
+│   ├── pixels.py           # 2단계: 이미지 픽셀 읽기
+│   ├── palette.py          # 2, 3단계: 대표 색 고르기와 테마 색 정하기
+│   ├── color.py            # 색 계산
+│   ├── output.py           # 4단계: 템플릿에 색 채우기와 파일 저장
+│   ├── apps.py             # 5단계: 열려 있는 앱에 적용
+│   └── templates/          # 프로그램마다 테마 템플릿 하나
+└── tests/                  # 파일마다 테스트 하나. test_wallpaper.py처럼 씀
 ```
 
-In a template, `{{name}}` becomes `#rrggbb` and `{{name|strip}}` becomes `rrggbb`, where `name` is a palette color.
+nix-darwin이 실행 파일을 `~/.local/bin`에 연결하고, 배경화면이 바뀔 때 `theme-sync`를 실행하는 launchd 작업을 등록한다. 설정은 `nix/.config/nix/modules/home/darwin.nix`에 있다.
 
-## How it works
+### 프로그램 추가
 
-```mermaid
-flowchart TD
-    login([Login]) -- RunAtLoad --> agent
-    store[("Wallpaper store<br/>Index.plist")] -- WatchPaths --> agent["launchd agent<br/>wallpaper-theme"]
-    agent --> main["cli<br/>theme-sync main"]
-    main --> find["wallpaper<br/>current_wallpaper"]
-    find -- no image --> keep([Keep the current theme, log why])
-    find -- image --> same{"fingerprint<br/>same as last run?"}
-    same -- yes --> stop([Exit])
-    same -- no --> pixels["pixels<br/>read_pixels: sips to BMP, parse_bmp"]
-    pixels --> palette["palette<br/>build_palette: k-means in OKLab, color roles"]
-    palette --> write["output<br/>write_targets: render every template"]
-    write --> files[("Theme files<br/>one per program")]
-    write --> reload["apps<br/>reload_apps"]
-    reload --> rex["Rex<br/>rex do dotfiles_theme"]
-    reload --> kitty["Kitty<br/>kitten @ set-colors"]
-    reload --> nvim["Neovim<br/>:colorscheme wallpaper"]
-    reload --> bat["bat<br/>bat cache --build"]
-    files -. read on next start or run .-> others["Ghostty, fzf, yazi, tuicr,<br/>Claude Code, Zed, ZQLZ"]
-```
+1. `src/wallpaper_theme/templates/`에 템플릿을 만든다. `{{bg}}`처럼 색 이름을 쓰면 `#1b1d22` 같은 값으로 바뀐다. `#` 없이 필요하면 `{{bg|strip}}`을 쓴다.
+2. `output.py`의 `TARGETS`에 템플릿 이름과 저장 위치를 추가한다.
+3. 테스트를 실행한다. 새 템플릿에 잘못된 색 이름이 있거나 JSON, TOML 문법이 깨지면 테스트가 실패한다.
 
-Each step is one module, and each module has its own test file:
-
-| Module | Main functions | What it does | Tests check |
-|--------|----------------|--------------|-------------|
-| `wallpaper` | `current_wallpaper`, `extension_image` | Finds the image that stands for the current wallpaper | Every wallpaper kind, unreadable caches, the most recent desktop winning |
-| `pixels` | `read_pixels`, `parse_bmp` | Downscales the image with `sips` and decodes the BMP | 24- and 32-bit BMPs, row padding, a real `sips` run |
-| `color` | `Color` | Converts OKLCH to sRGB inside the gamut; measures contrast | Gamut mapping, round trips, contrast |
-| `palette` | `build_palette` | Turns the pixels into named colors | Every template color exists, 4.5:1 contrast, dark background, ANSI hues |
-| `output` | `render`, `write_targets`, `TARGETS` | Fills each template and writes it where its program looks | Tokens, every shipped template parsing, skipping apps that are not installed |
-| `apps` | `reload_apps` | Tells running apps to pick up the new theme | Logging the reason when a reload fails |
-| `cli` | `main`, `fingerprint` | Runs the steps; skips them when nothing changed | Skipping, `--force`, a changed picture or template, no image |
-
-The wallpaper store keeps one entry per display and space. The most recently set desktop decides, and its kind decides where the image comes from:
-
-```mermaid
-flowchart TD
-    choice["Most recently set desktop choice"] --> kind{Provider}
-    kind -- "choice.image" --> picture["The picture file"]
-    kind -- "choice.aerials" --> thumb["aerials/thumbnails/ASSET.png"]
-    kind -- "other: choice.KIND<br/>maps to extension.KIND" --> bundle{"Bundle image<br/>named dark?"}
-    bundle -- yes --> dark["That image<br/>Tahoe, Sequoia"]
-    bundle -- no --> cache{"Cached frame<br/>readable?"}
-    cache -- yes --> frame["Newest cached frame<br/>Sonoma, Dynamic, by hand only"]
-    cache -- no --> none["None<br/>Macintosh, Gradient, or launchd"]
-```
-
-## How the palette is built
-
-`theme-sync` reads the most recently set desktop wallpaper from `~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`. A picture wallpaper gives its file; an Aerial gives the thumbnail macOS keeps for it. Built-in macOS wallpapers depend on the kind:
-
-| Kind | Image | Applied automatically |
-|------|-------|-----------------------|
-| Tahoe, Sequoia | The dark image shipped in the bundle under `/System/Library/ExtensionKit/Extensions` | Yes |
-| Sonoma, Dynamic | The frame the wallpaper agent caches in its container | No: macOS hides that container from launchd jobs, so run `theme-sync` by hand |
-| Macintosh, Gradient | None; they are drawn live and never cached | No |
-
-When no image is found, the current theme stays and the log says so.
-
-The image is clustered in OKLab, then:
-
-- Background and grays take the hue of the most common color, at fixed lightness steps, so the theme stays dark whatever the wallpaper.
-- `accent` and `accent2` are the two most vivid colors with clearly different hues.
-- Each ANSI color starts from its usual hue and leans up to 20 degrees toward the closest wallpaper color, so red still reads as an error.
-- Every text color keeps a 4.5:1 contrast against the background.
-
-Preview the palette for any image without writing files:
-
-```zsh
-theme-sync --print ~/Pictures/some.jpg
-```
-
-## Where each theme goes
-
-| Program | Generated file | Picked up |
-|---------|----------------|-----------|
-| Rex | `~/.config/ghostty/themes/wallpaper`, imported by the `dotfiles_theme` action | At once |
-| Ghostty | same file, selected with `theme = wallpaper` | On config reload |
-| Kitty | `~/.config/kitty/current-theme.conf`, the file `kitty.conf` includes | At once, through remote control |
-| Neovim | `~/.local/share/nvim/site/colors/wallpaper.lua`, a colorscheme on `'runtimepath'` | At once, through `:colorscheme wallpaper` on each server socket |
-| fzf | `~/.config/fzf/theme`, read through `FZF_DEFAULT_OPTS_FILE` | Next run |
-| bat, tuicr | `Wallpaper.tmTheme`, `wallpaper.toml` | Next run (`bat cache --build` runs automatically) |
-| yazi | `flavors/wallpaper.yazi` | Next start |
-| Claude Code | `~/.claude/themes/wallpaper.json` | Select `custom:wallpaper` with `/theme` once |
-| Zed, ZQLZ | `themes/wallpaper.json` (`Wallpaper`, `Wallpaper (Blurred)`) | Zed at once, ZQLZ on restart |
-
-Each program selects the generated theme by its own standard mechanism, with no other theme underneath. Generated files that land inside this repository are git-ignored.
-
-## Setup
-
-nix-darwin links this package and registers the `wallpaper-theme` launchd agent (`nix/.config/nix/modules/home/darwin.nix`). The agent runs at login and on every change to the wallpaper store; `theme-sync` exits early when neither the picture, the templates, nor the code changed. Its output goes to `~/Library/Logs/wallpaper-theme.log`, including any app that failed to reload and why.
-
-Rex accepts the theme only with Remote Control on (Rex Settings, General).
-
-```zsh
-theme-sync           # apply when the wallpaper changed
-theme-sync --force   # regenerate anyway
-```
-
-`pip install -e wallpaper-theme` also works and installs the same `theme-sync` command, but nothing here needs it.
-
-To add a program, add a template to `src/wallpaper_theme/templates/` and its target to `TARGETS` in `output.py`. `ShippedTemplatesTest` then checks that the new template renders without leftover tokens and, for JSON, TOML, and tmTheme, that the result parses.
-
-## Tests
+### 테스트
 
 ```zsh
 cd wallpaper-theme
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The tests build fake wallpaper stores, extension bundles, and home directories in temporary folders, so they neither read nor change the real system. `ReadPixelsTest` is the only one that calls `sips`, and it skips itself where `sips` cannot run, such as inside a sandbox.
+테스트는 임시 폴더에 가짜 배경화면 설정과 홈 디렉터리를 만들어 쓰므로 실제 테마를 바꾸지 않는다. `sips`를 실행할 수 없는 환경에서는 `sips`를 쓰는 테스트 하나를 건너뛴다.
