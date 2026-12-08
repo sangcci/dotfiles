@@ -31,22 +31,22 @@ theme-sync --print ~/Pictures/some.jpg
 | Program | Generated file | Picked up |
 |---------|----------------|-----------|
 | Rex | `~/.config/ghostty/themes/wallpaper`, imported by the `dotfiles_theme` action | At once |
-| Ghostty | same file, loaded with `config-file = ?themes/wallpaper` | On config reload |
-| Kitty | `~/.config/kitty/themes/wallpaper.conf` | At once, through remote control |
-| Neovim | `~/.cache/wallpaper-theme/nvim.lua` as vesper.nvim `palette_overrides` | At once, through `:WallpaperThemeReload` |
-| fzf | `~/.config/fzf/wallpaper.sh` | New shells |
+| Ghostty | same file, selected with `theme = wallpaper` | On config reload |
+| Kitty | `~/.config/kitty/current-theme.conf`, the file `kitty.conf` includes | At once, through remote control |
+| Neovim | `~/.local/share/nvim/site/colors/wallpaper.lua`, a colorscheme on `'runtimepath'` | At once, through `:colorscheme wallpaper` on each server socket |
+| fzf | `~/.config/fzf/theme`, read through `FZF_DEFAULT_OPTS_FILE` | Next run |
 | bat, tuicr | `Wallpaper.tmTheme`, `wallpaper.toml` | Next run (`bat cache --build` runs automatically) |
 | yazi | `flavors/wallpaper.yazi` | Next start |
 | Claude Code | `~/.claude/themes/wallpaper.json` | Select `custom:wallpaper` with `/theme` once |
 | Zed, ZQLZ | `themes/wallpaper.json` (`Wallpaper`, `Wallpaper (Blurred)`) | Zed at once, ZQLZ on restart |
 
-Generated files are git-ignored. Kitty, Ghostty and Rex fall back to Vesper when the generated file is missing. To go back to Vesper everywhere, point each program's theme setting back at `vesper` and disable the agent.
+Each program selects the generated theme by its own standard mechanism, with no other theme underneath. Generated files that land inside this repository are git-ignored.
 
 ## Setup
 
 nix-darwin links this package and registers the `wallpaper-theme` launchd agent (`nix/.config/nix/modules/home/darwin.nix`). The agent runs at login and on every change to the wallpaper store; `theme-sync` exits early when the picture itself is unchanged. Its output goes to `~/Library/Logs/wallpaper-theme.log`, including any app that failed to reload and why.
 
-Rex accepts the theme only with Remote Control on (Rex Settings, General). An nvim started before this setup has no `:WallpaperThemeReload`; restart it once.
+Rex accepts the theme only with Remote Control on (Rex Settings, General).
 
 ```zsh
 theme-sync           # apply when the wallpaper changed

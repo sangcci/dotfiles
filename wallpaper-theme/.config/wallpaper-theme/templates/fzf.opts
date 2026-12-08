@@ -1,0 +1,5 @@
+--color=fg:{{fg_muted}},bg:{{bg}},hl:{{accent}}
+--color=fg+:{{fg}},bg+:{{surface}},hl+:{{accent}}
+--color=info:{{accent_light}},prompt:{{accent}},pointer:{{accent}}
+--color=marker:{{accent2}},spinner:{{fg_muted}},header:{{accent2}}
+--color=border:{{border}},label:{{fg_muted}}

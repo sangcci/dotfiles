@@ -41,15 +41,15 @@ REX = Path("/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS
 # app's config directory (for example ~/.config/zqlz) does not exist.
 TARGETS = {
     "ghostty": [".config/ghostty/themes/wallpaper"],
-    "kitty.conf": [".config/kitty/themes/wallpaper.conf"],
-    "fzf.sh": [".config/fzf/wallpaper.sh"],
+    "kitty.conf": [".config/kitty/current-theme.conf"],
+    "fzf.opts": [".config/fzf/theme"],
     "syntax.tmTheme": [
         ".config/bat/themes/Wallpaper.tmTheme",
         ".config/tuicr/themes/wallpaper.tmTheme",
     ],
     "tuicr.toml": [".config/tuicr/themes/wallpaper.toml"],
     "yazi.toml": [".config/yazi/flavors/wallpaper.yazi/flavor.toml"],
-    "nvim.lua": [".cache/wallpaper-theme/nvim.lua"],
+    "nvim-colors.lua": [".local/share/nvim/site/colors/wallpaper.lua"],
     "claude.json": [".claude/themes/wallpaper.json"],
     "zed.json": [
         ".config/zed/themes/wallpaper.json",
@@ -424,7 +424,7 @@ def reload_apps():
         run_reload("Rex", [str(REX), "do", "dotfiles_theme"])
 
     if shutil.which("kitty"):
-        theme = HOME / ".config/kitty/themes/wallpaper.conf"
+        theme = HOME / ".config/kitty/current-theme.conf"
         for socket in Path("/tmp").glob("kitty*"):
             if socket.is_socket():
                 run_reload("kitty", ["kitty", "@", "--to", f"unix:{socket}", "set-colors", "--all", "--configured", str(theme)])
@@ -434,7 +434,7 @@ def reload_apps():
         user = os.environ.get("USER") or HOME.name
         for socket in Path(tmp or "/tmp").glob(f"nvim.{user}/*/nvim.*"):
             if socket.is_socket():
-                run_reload("nvim", ["nvim", "--server", str(socket), "--remote-expr", 'execute("WallpaperThemeReload")'])
+                run_reload("nvim", ["nvim", "--server", str(socket), "--remote-expr", 'execute("colorscheme wallpaper")'])
 
     if shutil.which("bat"):
         run_reload("bat", ["bat", "cache", "--build"])

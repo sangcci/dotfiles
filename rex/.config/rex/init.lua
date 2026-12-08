@@ -37,21 +37,17 @@ rex.bind("ctrl+shift+k", "pane.focus", { direction = "up" })
 rex.bind("ctrl+shift+l", "pane.focus", { direction = "right" })
 
 -- Theme: Rex keeps its theme in app settings, not in this file. This action
--- imports the Ghostty theme that theme-sync generates from the wallpaper and
--- selects it, or the dotfiles Vesper theme when none has been generated.
--- theme-sync runs it after each wallpaper change. Run it by hand from the
--- command palette ("Apply Dotfiles Theme") or with `rex do dotfiles_theme`.
+-- imports the Ghostty-format theme that theme-sync (wallpaper-theme)
+-- generates from the wallpaper and selects it. theme-sync runs it after each
+-- wallpaper change, which needs Remote Control on in Rex Settings, General.
+-- Run it by hand from the command palette ("Apply Dotfiles Theme") or with
+-- `rex do dotfiles_theme`.
 rex.action{
   name = "dotfiles_theme",
   title = "Apply Dotfiles Theme",
   run = function(ctx, args)
-    local path = os.getenv("HOME") .. "/.config/ghostty/themes/wallpaper"
-    local file = io.open(path)
-    if file then
-      file:close()
-    else
-      path = os.getenv("HOME") .. "/dotfiles/ghostty/.config/ghostty/themes/vesper"
-    end
-    rex.client.queue("client.theme.import", { path = path })
+    rex.client.queue("client.theme.import", {
+      path = os.getenv("HOME") .. "/.config/ghostty/themes/wallpaper",
+    })
   end,
 }
