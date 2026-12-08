@@ -44,7 +44,9 @@ Generated files are git-ignored. Kitty, Ghostty and Rex fall back to Vesper when
 
 ## Setup
 
-nix-darwin links this package and registers the `wallpaper-theme` launchd agent (`nix/.config/nix/modules/home/darwin.nix`). The agent runs at login and on every change to the wallpaper store; `theme-sync` exits early when the picture itself is unchanged. Its output goes to `~/Library/Logs/wallpaper-theme.log`.
+nix-darwin links this package and registers the `wallpaper-theme` launchd agent (`nix/.config/nix/modules/home/darwin.nix`). The agent runs at login and on every change to the wallpaper store; `theme-sync` exits early when the picture itself is unchanged. Its output goes to `~/Library/Logs/wallpaper-theme.log`, including any app that failed to reload and why.
+
+Rex accepts the theme only with Remote Control on (Rex Settings, General). An nvim started before this setup has no `:WallpaperThemeReload`; restart it once.
 
 ```zsh
 theme-sync           # apply when the wallpaper changed

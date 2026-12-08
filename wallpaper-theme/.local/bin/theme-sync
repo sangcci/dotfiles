@@ -208,19 +208,11 @@ def current_wallpaper():
 def extension_image(provider):
     """Return an image for an extension wallpaper such as the macOS defaults.
 
-    The wallpaper agent caches the rendered frame in its container, but macOS
-    hides that container from launchd jobs. The extension bundle under
-    /System ships its images readable by anyone, so fall back to those,
-    preferring the dark variant to match the dark theme.
+    The extension bundle under /System ships its images readable by anyone;
+    the dark variant matches the dark theme. Only when the bundle has no image
+    fall back to the frame the wallpaper agent cached in its container, which
+    macOS hides from launchd jobs, so that path works only when run by hand.
     """
-    try:
-        frames = [p for p in (EXTENSION_CACHE / f"extension-{provider}").iterdir() if p.suffix in IMAGE_SUFFIXES]
-        newest = max(frames, key=lambda p: p.stat().st_mtime)
-        newest.open("rb").close()  # launchd jobs may list the files but not open them
-        return newest
-    except (OSError, ValueError):
-        pass
-
     for appex in EXTENSION_DIR.glob("*.appex"):
         # Search the raw bytes: some of these Info.plist files, including the
         # wallpaper ones, are XML that Python's plistlib refuses to parse.
@@ -231,8 +223,16 @@ def extension_image(provider):
             continue
         images = [p for p in (appex / "Contents/Resources").iterdir() if p.suffix.lower() in IMAGE_SUFFIXES]
         dark = [p for p in images if "dark" in p.name.lower()]
-        return max(dark or images, key=lambda p: p.stat().st_size, default=None)
-    return None
+        if images:
+            return max(dark or images, key=lambda p: p.stat().st_size)
+
+    try:
+        frames = [p for p in (EXTENSION_CACHE / f"extension-{provider}").iterdir() if p.suffix in IMAGE_SUFFIXES]
+        newest = max(frames, key=lambda p: p.stat().st_mtime)
+        newest.open("rb").close()  # launchd jobs may list the files but not open them
+        return newest
+    except (OSError, ValueError):
+        return None
 
 
 def read_pixels(image, size=96):
@@ -407,33 +407,37 @@ def write_targets(palette):
     return written
 
 
-def run_quiet(args):
+def run_reload(app, args):
+    """Run a reload command; on failure, log why so the agent log shows it."""
     try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=10).returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
-        return False
+        result = subprocess.run(args, capture_output=True, text=True, timeout=10)
+        reason = (result.stderr or result.stdout).strip().splitlines()[:1] if result.returncode else None
+    except (OSError, subprocess.TimeoutExpired) as error:
+        reason = [str(error)]
+    if reason is not None:
+        print(f"theme-sync: {app} reload failed: {reason[0] if reason else 'no output'}", file=sys.stderr)
 
 
 def reload_apps():
     """Push the new theme into running apps that can reload without restart."""
     if REX.exists():
-        run_quiet([str(REX), "do", "dotfiles_theme"])
+        run_reload("Rex", [str(REX), "do", "dotfiles_theme"])
 
     if shutil.which("kitty"):
         theme = HOME / ".config/kitty/themes/wallpaper.conf"
         for socket in Path("/tmp").glob("kitty*"):
             if socket.is_socket():
-                run_quiet(["kitty", "@", "--to", f"unix:{socket}", "set-colors", "--all", "--configured", str(theme)])
+                run_reload("kitty", ["kitty", "@", "--to", f"unix:{socket}", "set-colors", "--all", "--configured", str(theme)])
 
     if shutil.which("nvim"):
         tmp = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip()
         user = os.environ.get("USER") or HOME.name
         for socket in Path(tmp or "/tmp").glob(f"nvim.{user}/*/nvim.*"):
             if socket.is_socket():
-                run_quiet(["nvim", "--server", str(socket), "--remote-expr", 'execute("WallpaperThemeReload")'])
+                run_reload("nvim", ["nvim", "--server", str(socket), "--remote-expr", 'execute("WallpaperThemeReload")'])
 
     if shutil.which("bat"):
-        run_quiet(["bat", "cache", "--build"])
+        run_reload("bat", ["bat", "cache", "--build"])
 
 
 def fingerprint(image):
