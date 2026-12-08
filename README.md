@@ -58,7 +58,6 @@ Personal dotfiles managed mainly by GNU Stow. The setup is optimized for **macOS
 ├── git/           git config, ignore, hooks, commitlint
 ├── jankyborders/  JankyBorders config
 ├── kitty/         Kitty terminal config
-├── leaf/          leaf markdown previewer config and theme
 ├── nix/           nix-darwin config
 ├── nvim/          Neovim config
 ├── obsidian/      Obsidian CSS snippets
@@ -92,7 +91,6 @@ stow jankyborders
 stow obsidian
 stow rex
 stow tuicr
-stow --ignore='^README\.md$' leaf
 stow anki
 stow nix
 stow zed

@@ -85,7 +85,6 @@ in
     fastfetch
     dysk
     tlrc
-    glow
     p7zip
 
     # Neovim and Nix editing
