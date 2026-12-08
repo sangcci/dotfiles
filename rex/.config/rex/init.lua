@@ -5,7 +5,7 @@
 -- Tabs
 rex.bind("alt+n", "client.tab.next")
 rex.bind("alt+p", "client.tab.previous")
-rex.bind("cmd+w", "client.tab.close")
+rex.bind("cmd+w", "pane.close")
 
 -- Close the session only after confirming.
 rex.action{
