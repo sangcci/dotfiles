@@ -32,6 +32,9 @@ HOME = Path.home()
 TEMPLATE_DIR = Path(__file__).resolve().parents[2] / ".config/wallpaper-theme/templates"
 STATE_FILE = HOME / ".cache/wallpaper-theme/state"
 WALLPAPER_STORE = HOME / "Library/Application Support/com.apple.wallpaper"
+EXTENSION_CACHE = HOME / "Library/Containers/com.apple.wallpaper.agent/Data/Library/Caches/com.apple.wallpaper.caches"
+EXTENSION_DIR = Path("/System/Library/ExtensionKit/Extensions")
+IMAGE_SUFFIXES = {".bmp", ".png", ".jpg", ".jpeg", ".heic"}
 REX = Path("/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex")
 
 # Template file -> targets, relative to $HOME. A target is skipped when the
@@ -160,7 +163,9 @@ def current_wallpaper():
     """Return the image of the most recently set desktop wallpaper.
 
     Picture wallpapers give their file. Aerials (video) give the thumbnail
-    macOS keeps for them. Other kinds (dynamic, solid color) give None.
+    macOS keeps for them. Extension wallpapers, such as the built-in macOS
+    ones, give the newest frame the wallpaper agent cached for them. Anything
+    else gives None.
     """
     index = WALLPAPER_STORE / "Store/Index.plist"
     with open(index, "rb") as f:
@@ -182,16 +187,51 @@ def current_wallpaper():
     walk(store)
     for desktop in sorted(desktops, key=lambda d: str(d.get("LastSet", "")), reverse=True):
         for choice in desktop.get("Content", {}).get("Choices", []):
-            config = choice.get("Configuration")
-            config = plistlib.loads(config) if isinstance(config, bytes) else {}
             provider = choice.get("Provider", "")
+            try:
+                config = plistlib.loads(choice.get("Configuration") or b"")
+            except (plistlib.InvalidFileException, TypeError, ValueError):
+                config = {}
             if provider.endswith(".image"):
                 url = config.get("url", {}).get("relative", "")
                 if url.startswith("file://"):
                     return Path(unquote(urlparse(url).path))
             if provider.endswith(".aerials") and config.get("assetID"):
                 return WALLPAPER_STORE / "aerials/thumbnails" / f"{config['assetID']}.png"
+            image = extension_image(provider)
+            if image:
+                return image
         return None
+    return None
+
+
+def extension_image(provider):
+    """Return an image for an extension wallpaper such as the macOS defaults.
+
+    The wallpaper agent caches the rendered frame in its container, but macOS
+    hides that container from launchd jobs. The extension bundle under
+    /System ships its images readable by anyone, so fall back to those,
+    preferring the dark variant to match the dark theme.
+    """
+    try:
+        frames = [p for p in (EXTENSION_CACHE / f"extension-{provider}").iterdir() if p.suffix in IMAGE_SUFFIXES]
+        newest = max(frames, key=lambda p: p.stat().st_mtime)
+        newest.open("rb").close()  # launchd jobs may list the files but not open them
+        return newest
+    except (OSError, ValueError):
+        pass
+
+    for appex in EXTENSION_DIR.glob("*.appex"):
+        # Search the raw bytes: some of these Info.plist files, including the
+        # wallpaper ones, are XML that Python's plistlib refuses to parse.
+        try:
+            if f"<string>{provider}</string>".encode() not in (appex / "Contents/Info.plist").read_bytes():
+                continue
+        except OSError:
+            continue
+        images = [p for p in (appex / "Contents/Resources").iterdir() if p.suffix.lower() in IMAGE_SUFFIXES]
+        dark = [p for p in images if "dark" in p.name.lower()]
+        return max(dark or images, key=lambda p: p.stat().st_size, default=None)
     return None
 
 
