@@ -255,8 +255,14 @@ def read_pixels(image, size=96):
             check=True,
             capture_output=True,
         )
-        data = bmp.read_bytes()
+        return parse_bmp(bmp.read_bytes())
 
+
+def parse_bmp(data):
+    """Return the pixels of an uncompressed 24- or 32-bit BMP as RGB tuples.
+
+    Row order does not matter here: the palette only counts colors.
+    """
     offset, _, width, height, _, bits = struct.unpack_from("<IIiiHH", data, 10)
     if bits not in (24, 32):
         raise ValueError(f"unsupported BMP depth: {bits}")
