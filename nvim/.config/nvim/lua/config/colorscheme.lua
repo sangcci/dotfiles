@@ -2,26 +2,39 @@ vim.pack.add({
 	{ src = "https://github.com/datsfilipe/vesper.nvim" },
 })
 
--- vesper
-require("vesper").setup({
-	transparent = true,
-	italics = {
-		comments = true,
-		keywords = true,
-		functions = false,
-		strings = false,
-		variables = false,
-	},
-})
+-- theme-sync writes a palette generated from the wallpaper here. Without it,
+-- vesper keeps its own palette.
+local wallpaper_palette_path = vim.fn.expand("~/.cache/wallpaper-theme/nvim.lua")
+local palette = {}
 
--- setup colorscheme
-vim.cmd.colorscheme("vesper")
+local function apply_colorscheme()
+	local ok, generated = pcall(dofile, wallpaper_palette_path)
+	palette = ok and generated or {}
+
+	require("vesper").setup({
+		transparent = true,
+		italics = {
+			comments = true,
+			keywords = true,
+			functions = false,
+			strings = false,
+			variables = false,
+		},
+		palette_overrides = palette,
+	})
+	vim.cmd.colorscheme("vesper")
+end
+
+apply_colorscheme()
+
+-- theme-sync calls this through each running nvim's server socket.
+vim.api.nvim_create_user_command("WallpaperThemeReload", apply_colorscheme, {})
 
 -- Give Telescope a subtle contrast from the transparent editor background.
 local function set_telescope_highlights()
-	local telescope_bg = "#161616"
-	local telescope_fg = "#FFFFFF"
-	local telescope_selection_bg = "#232323"
+	local telescope_bg = palette.bgDark or "#161616"
+	local telescope_fg = palette.fgAlt or "#FFFFFF"
+	local telescope_selection_bg = palette.bgDarker or "#232323"
 
 	local function set_telescope_bg(group)
 		local highlight = vim.api.nvim_get_hl(0, { name = group, link = false })

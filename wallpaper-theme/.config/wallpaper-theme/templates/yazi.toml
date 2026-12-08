@@ -1,0 +1,116 @@
+[manager]
+marker_copied = { fg = "{{accent2}}", bg = "{{accent2}}" }
+marker_cut = { fg = "{{red}}", bg = "{{red}}" }
+marker_marked = { fg = "{{fg_muted}}", bg = "{{fg_muted}}" }
+marker_selected = { fg = "{{accent_light}}", bg = "{{accent_light}}" }
+
+cwd = { fg = "{{accent}}" }
+hovered = { reversed = true }
+preview_hovered = { reversed = true }
+
+find_keyword = { fg = "{{accent_light}}", bg = "{{bg}}" }
+find_position = {}
+
+tab_active = { reversed = true }
+tab_inactive = {}
+tab_width = 1
+
+count_copied = { fg = "{{bg}}", bg = "{{accent2}}" }
+count_cut = { fg = "{{bg}}", bg = "{{red}}" }
+count_selected = { fg = "{{bg}}", bg = "{{accent}}" }
+
+border_symbol = "│"
+border_style = { fg = "{{fg}}" }
+
+
+[mode]
+normal_main = { fg = "{{bg}}", bg = "{{accent}}" }
+normal_alt = { fg = "{{accent}}", bg = "{{bg}}" }
+select_main = { fg = "{{bg}}", bg = "{{fg_muted}}" }
+select_alt = { fg = "{{fg_muted}}", bg = "{{bg}}" }
+unset_main = { fg = "{{bg}}", bg = "{{accent}}" }
+unset_alt = { fg = "{{accent}}", bg = "{{bg}}" }
+
+
+[status]
+sep_left = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+overall = { fg = "{{fg}}", bg = "{{bg}}" }
+
+progress_label = { fg = "{{accent}}", bg = "{{bg}}", bold = true }
+progress_normal = { fg = "{{bg}}", bg = "{{bg}}" }
+progress_error = { fg = "{{bg}}", bg = "{{bg}}" }
+
+perm_type = { fg = "{{accent2}}" }
+perm_read = { fg = "{{accent}}" }
+perm_write = { fg = "{{red}}" }
+perm_exec = { fg = "{{accent2}}" }
+perm_sep = { fg = "{{fg_muted}}" }
+
+
+[pick]
+border = { fg = "{{accent}}" }
+active = { fg = "{{fg_muted}}", bold = true }
+inactive = {}
+
+[input]
+border = { fg = "{{accent}}" }
+title = {}
+value = {}
+selected = { reversed = true }
+
+[completion]
+border = { fg = "{{accent}}" }
+active = { reversed = true }
+inactive = {}
+
+[tasks]
+border = { fg = "{{accent}}" }
+title = {}
+hovered = { fg = "{{fg_muted}}" }
+
+[which]
+cols = 2
+separator = " - "
+separator_style = { fg = "{{fg_muted}}" }
+mask = { bg = "{{bg}}" }
+rest = { fg = "{{fg_muted}}" }
+cand = { fg = "{{accent2}}" }
+desc = { fg = "{{fg}}" }
+
+[help]
+on = { fg = "{{accent2}}" }
+run = { fg = "{{fg_muted}}" }
+desc = {}
+hovered = { reversed = true, bold = true }
+footer = { fg = "{{bg}}", bg = "{{fg}}" }
+
+[notify]
+title_info = { fg = "{{accent2}}" }
+title_warn = { fg = "{{accent}}" }
+title_error = { fg = "{{red}}" }
+
+[filetype]
+rules = [
+    # images
+    { mime = "image/*", fg = "{{accent}}" },
+
+    # media
+    { mime = "{audio,video}/*", fg = "{{fg_muted}}" },
+
+    # archives
+    { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "{{red}}" },
+
+    # documents
+    { mime = "application/{pdf,doc,rtf,vnd.*}", fg = "{{fg_muted}}" },
+
+    # broken links
+    { url = "*", is = "orphan", fg = "{{red}}" },
+
+    # executables
+    { url = "*", is = "exec", fg = "{{accent2}}" },
+
+    # fallback
+    { url = "*", fg = "{{fg}}" },
+    { url = "*/", fg = "{{accent}}" },
+]

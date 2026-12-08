@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Generate a color theme from the current macOS wallpaper and apply it.
+
+Usage:
+  theme-sync              regenerate when the wallpaper changed, then reload apps
+  theme-sync --force      regenerate even when the wallpaper did not change
+  theme-sync IMAGE        generate from IMAGE instead of the current wallpaper
+  theme-sync --print      print the palette without writing any file
+
+Every template in ~/.config/wallpaper-theme/templates is rendered to the
+targets listed in TARGETS. A template refers to a palette color as {{name}}
+(#rrggbb) or {{name|strip}} (rrggbb). Run with --print to list the names.
+"""
+
+import argparse
+import hashlib
+import math
+import os
+import plistlib
+import random
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+HOME = Path.home()
+# Resolve through the stow symlink so templates come from the same package.
+TEMPLATE_DIR = Path(__file__).resolve().parents[2] / ".config/wallpaper-theme/templates"
+STATE_FILE = HOME / ".cache/wallpaper-theme/state"
+WALLPAPER_STORE = HOME / "Library/Application Support/com.apple.wallpaper"
+REX = Path("/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex")
+
+# Template file -> targets, relative to $HOME. A target is skipped when the
+# app's config directory (for example ~/.config/zqlz) does not exist.
+TARGETS = {
+    "ghostty": [".config/ghostty/themes/wallpaper"],
+    "kitty.conf": [".config/kitty/themes/wallpaper.conf"],
+    "fzf.sh": [".config/fzf/wallpaper.sh"],
+    "syntax.tmTheme": [
+        ".config/bat/themes/Wallpaper.tmTheme",
+        ".config/tuicr/themes/wallpaper.tmTheme",
+    ],
+    "tuicr.toml": [".config/tuicr/themes/wallpaper.toml"],
+    "yazi.toml": [".config/yazi/flavors/wallpaper.yazi/flavor.toml"],
+    "nvim.lua": [".cache/wallpaper-theme/nvim.lua"],
+    "claude.json": [".claude/themes/wallpaper.json"],
+    "zed.json": [
+        ".config/zed/themes/wallpaper.json",
+        ".config/zqlz/themes/wallpaper.json",
+    ],
+}
+
+
+# --- Color math (OKLab, https://bottosson.github.io/posts/oklab/) ----------
+
+
+def _to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _from_linear(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def rgb_to_oklab(rgb):
+    r, g, b = (_to_linear(c / 255) for c in rgb)
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (
+        0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+    )
+
+
+def oklab_to_linear(lab):
+    L, a, b = lab
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+    )
+
+
+def to_lch(lab):
+    L, a, b = lab
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+def hue_delta(a, b):
+    """Signed shortest angle from hue a to hue b, in degrees."""
+    return (b - a + 180) % 360 - 180
+
+
+class Color:
+    """An sRGB color built from OKLCH, with chroma reduced until it fits sRGB."""
+
+    def __init__(self, L, C, H):
+        L = min(max(L, 0.0), 1.0)
+        lo, hi = 0.0, C
+        for _ in range(24):
+            if self._in_gamut(L, hi, H):
+                lo = hi
+                break
+            mid = (lo + hi) / 2
+            if self._in_gamut(L, mid, H):
+                lo = mid
+            else:
+                hi = mid
+        self.L, self.C, self.H = L, lo, H
+        lin = oklab_to_linear(self._lab(L, lo, H))
+        self.rgb = tuple(round(min(max(_from_linear(c), 0.0), 1.0) * 255) for c in lin)
+
+    @staticmethod
+    def _lab(L, C, H):
+        h = math.radians(H)
+        return L, C * math.cos(h), C * math.sin(h)
+
+    @classmethod
+    def _in_gamut(cls, L, C, H):
+        return all(-1e-4 <= c <= 1 + 1e-4 for c in oklab_to_linear(cls._lab(L, C, H)))
+
+    def hex(self):
+        return "#%02x%02x%02x" % self.rgb
+
+    def luminance(self):
+        r, g, b = (_to_linear(c / 255) for c in self.rgb)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    def contrast(self, other):
+        hi, lo = sorted((self.luminance(), other.luminance()), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
+
+    def mix(self, other, t):
+        """Blend toward other by t in OKLab."""
+        a = self._lab(self.L, self.C, self.H)
+        b = self._lab(other.L, other.C, other.H)
+        return Color(*to_lch(tuple(x + (y - x) * t for x, y in zip(a, b))))
+
+    def readable_on(self, bg, ratio=4.5):
+        """Raise lightness until the WCAG contrast against bg reaches ratio."""
+        color = self
+        while color.contrast(bg) < ratio and color.L < 0.99:
+            color = Color(color.L + 0.01, self.C, self.H)
+        return color
+
+
+# --- Wallpaper ------------------------------------------------------------
+
+
+def current_wallpaper():
+    """Return the image of the most recently set desktop wallpaper.
+
+    Picture wallpapers give their file. Aerials (video) give the thumbnail
+    macOS keeps for them. Other kinds (dynamic, solid color) give None.
+    """
+    index = WALLPAPER_STORE / "Store/Index.plist"
+    with open(index, "rb") as f:
+        store = plistlib.load(f)
+
+    desktops = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            desktop = node.get("Desktop")
+            if isinstance(desktop, dict):
+                desktops.append(desktop)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(store)
+    for desktop in sorted(desktops, key=lambda d: str(d.get("LastSet", "")), reverse=True):
+        for choice in desktop.get("Content", {}).get("Choices", []):
+            config = choice.get("Configuration")
+            config = plistlib.loads(config) if isinstance(config, bytes) else {}
+            provider = choice.get("Provider", "")
+            if provider.endswith(".image"):
+                url = config.get("url", {}).get("relative", "")
+                if url.startswith("file://"):
+                    return Path(unquote(urlparse(url).path))
+            if provider.endswith(".aerials") and config.get("assetID"):
+                return WALLPAPER_STORE / "aerials/thumbnails" / f"{config['assetID']}.png"
+        return None
+    return None
+
+
+def read_pixels(image, size=96):
+    """Downscale image with sips and return its pixels as RGB tuples."""
+    with tempfile.TemporaryDirectory() as tmp:
+        bmp = Path(tmp) / "wallpaper.bmp"
+        subprocess.run(
+            ["sips", "-Z", str(size), "-s", "format", "bmp", str(image), "--out", str(bmp)],
+            check=True,
+            capture_output=True,
+        )
+        data = bmp.read_bytes()
+
+    offset, _, width, height, _, bits = struct.unpack_from("<IIiiHH", data, 10)
+    if bits not in (24, 32):
+        raise ValueError(f"unsupported BMP depth: {bits}")
+    step = bits // 8
+    stride = (width * step + 3) & ~3
+    pixels = []
+    for row in range(abs(height)):
+        start = offset + row * stride
+        for col in range(width):
+            b, g, r = data[start + col * step : start + col * step + 3]
+            pixels.append((r, g, b))
+    return pixels
+
+
+# --- Palette --------------------------------------------------------------
+
+
+def kmeans(points, k=10, rounds=12):
+    """Cluster OKLab points. Returns (L, C, H, weight) per cluster."""
+    rng = random.Random(0)
+    if len(points) > 4000:
+        points = rng.sample(points, 4000)
+    centers = [rng.choice(points)]
+    while len(centers) < k:
+        dists = [min(sum((p - c) ** 2 for p, c in zip(pt, ct)) for ct in centers) for pt in points]
+        total = sum(dists)
+        if total == 0:
+            break
+        pick, acc = rng.random() * total, 0.0
+        for pt, d in zip(points, dists):
+            acc += d
+            if acc >= pick:
+                centers.append(pt)
+                break
+
+    for _ in range(rounds):
+        groups = [[] for _ in centers]
+        for pt in points:
+            i = min(range(len(centers)), key=lambda j: sum((p - c) ** 2 for p, c in zip(pt, centers[j])))
+            groups[i].append(pt)
+        centers = [tuple(sum(v) / len(g) for v in zip(*g)) if g else c for g, c in zip(groups, centers)]
+
+    return [(*to_lch(c), len(g) / len(points)) for c, g in zip(centers, groups) if g]
+
+
+ANSI_HUES = {"red": 25, "yellow": 90, "green": 145, "cyan": 195, "blue": 260, "magenta": 330}
+
+
+def build_palette(pixels):
+    """Derive every theme color from the wallpaper's color clusters.
+
+    The background and text grays take the hue of the most common color. The
+    accents are the most vivid colors. Each ANSI color starts from its usual
+    hue and leans up to 20 degrees toward the closest wallpaper color, so red
+    still reads as red. Text colors keep a 4.5:1 contrast with the background.
+    """
+    clusters = kmeans([rgb_to_oklab(p) for p in pixels])
+    dominant = max(clusters, key=lambda c: c[3])
+    base_hue = dominant[2]
+    tint = min(dominant[1] * 0.5, 0.02)
+
+    vivid = [c for c in clusters if c[1] >= 0.03]
+
+    def salience(c):
+        return c[1] * math.sqrt(c[3]) * (1.0 if 0.25 < c[0] < 0.95 else 0.5)
+
+    vivid.sort(key=salience, reverse=True)
+    accent_hue, accent_chroma = (vivid[0][2], vivid[0][1]) if vivid else (base_hue, 0.06)
+    others = [c for c in vivid[1:] if abs(hue_delta(accent_hue, c[2])) >= 50]
+    if others:
+        accent2_hue, accent2_chroma = others[0][2], others[0][1]
+    else:
+        accent2_hue, accent2_chroma = (accent_hue + 150) % 360, accent_chroma
+    vividness = sum(c[1] for c in vivid[:4]) / len(vivid[:4]) if vivid else 0.06
+
+    def gray(L, chroma=tint):
+        return Color(L, chroma, base_hue)
+
+    p = {
+        "bg": gray(0.17),
+        "bg_alt": gray(0.20),
+        "bg_raised": gray(0.225),
+        "surface": gray(0.255),
+        "border": gray(0.275),
+        "surface2": gray(0.325),
+        "fg_dim": gray(0.45, tint * 0.8),
+        "comment": gray(0.59, tint * 0.8),
+        "fg_muted": gray(0.73, tint * 0.6),
+        "text": gray(0.86, tint * 0.4),
+        "fg": gray(0.97, tint * 0.3),
+    }
+    bg = p["bg"]
+    p["accent"] = Color(0.85, min(max(accent_chroma, 0.06), 0.13), accent_hue).readable_on(bg)
+    p["accent_light"] = Color(0.89, p["accent"].C * 0.75, accent_hue).readable_on(bg)
+    p["accent2"] = Color(0.87, min(max(accent2_chroma, 0.05), 0.12), accent2_hue).readable_on(bg)
+
+    for name, anchor in ANSI_HUES.items():
+        nearest = min(vivid, key=lambda c: abs(hue_delta(anchor, c[2])), default=None)
+        if nearest and abs(hue_delta(anchor, nearest[2])) <= 45:
+            hue = anchor + max(-20, min(20, hue_delta(anchor, nearest[2])))
+            chroma = min(max(nearest[1] * 1.1, 0.09), 0.15)
+        else:
+            hue = anchor
+            chroma = min(max(vividness, 0.07), 0.12)
+        p[name] = Color(0.76, chroma, hue).readable_on(bg)
+        p["bright_" + name] = Color(0.84, chroma * 0.85, hue).readable_on(bg)
+
+    for kind, color in (("add", p["green"]), ("del", p["red"])):
+        p[f"diff_{kind}_bg"] = bg.mix(color, 0.12)
+        p[f"diff_{kind}_word"] = bg.mix(color, 0.30)
+
+    ansi = ["surface", "red", "green", "yellow", "blue", "magenta", "cyan", "fg_muted"]
+    for i, name in enumerate(ansi):
+        p[f"color{i}"] = p[name]
+    bright = ["comment"] + ["bright_" + n for n in ansi[1:7]] + ["fg"]
+    for i, name in enumerate(bright):
+        p[f"color{i + 8}"] = p[name]
+    return p
+
+
+# --- Output ---------------------------------------------------------------
+
+TOKEN = re.compile(r"\{\{\s*(\w+)\s*(?:\|\s*(\w+)\s*)?\}\}")
+
+
+def render(text, palette, source):
+    def replace(match):
+        name, flt = match.groups()
+        if name not in palette:
+            raise KeyError(f"{source}: unknown color {name!r}")
+        value = palette[name].hex()
+        if flt == "strip":
+            return value[1:]
+        if flt:
+            raise KeyError(f"{source}: unknown filter {flt!r}")
+        return value
+
+    return TOKEN.sub(replace, text)
+
+
+def app_dir_exists(target):
+    parts = Path(target).parts
+    root = HOME.joinpath(*parts[:2]) if parts[0] == ".config" else HOME / parts[0]
+    return parts[0] == ".cache" or root.exists()
+
+
+def write_targets(palette):
+    written = []
+    for template, targets in TARGETS.items():
+        text = (TEMPLATE_DIR / template).read_text()
+        output = render(text, palette, template)
+        for target in targets:
+            if not app_dir_exists(target):
+                continue
+            path = HOME / target
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(output)
+            written.append(target)
+    return written
+
+
+def run_quiet(args):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def reload_apps():
+    """Push the new theme into running apps that can reload without restart."""
+    if REX.exists():
+        run_quiet([str(REX), "do", "dotfiles_theme"])
+
+    if shutil.which("kitty"):
+        theme = HOME / ".config/kitty/themes/wallpaper.conf"
+        for socket in Path("/tmp").glob("kitty*"):
+            if socket.is_socket():
+                run_quiet(["kitty", "@", "--to", f"unix:{socket}", "set-colors", "--all", "--configured", str(theme)])
+
+    if shutil.which("nvim"):
+        tmp = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip()
+        user = os.environ.get("USER") or HOME.name
+        for socket in Path(tmp or "/tmp").glob(f"nvim.{user}/*/nvim.*"):
+            if socket.is_socket():
+                run_quiet(["nvim", "--server", str(socket), "--remote-expr", 'execute("WallpaperThemeReload")'])
+
+    if shutil.which("bat"):
+        run_quiet(["bat", "cache", "--build"])
+
+
+def fingerprint(image):
+    stat = image.stat()
+    templates = sorted((p.name, p.stat().st_mtime_ns) for p in TEMPLATE_DIR.iterdir())
+    raw = f"{image}|{stat.st_mtime_ns}|{stat.st_size}|{templates}|{Path(__file__).stat().st_mtime_ns}"
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("image", nargs="?", type=Path, help="image to use instead of the current wallpaper")
+    parser.add_argument("--force", action="store_true", help="regenerate even if nothing changed")
+    parser.add_argument("--print", action="store_true", help="print the palette and exit")
+    parser.add_argument("--no-reload", action="store_true", help="write files without reloading apps")
+    args = parser.parse_args()
+
+    image = args.image or current_wallpaper()
+    if image is None or not image.exists():
+        print("theme-sync: the current wallpaper has no image file; keeping the current theme", file=sys.stderr)
+        return 0
+
+    if args.print:
+        for name, color in build_palette(read_pixels(image)).items():
+            r, g, b = color.rgb
+            print(f"\033[48;2;{r};{g};{b}m    \033[0m {color.hex()}  {name}")
+        return 0
+
+    # launchd runs this on every change to the wallpaper store, including ones
+    # that do not change the picture, so skip when the inputs are the same.
+    stamp = fingerprint(image)
+    if not (args.force or args.image) and STATE_FILE.exists() and STATE_FILE.read_text() == stamp:
+        return 0
+
+    palette = build_palette(read_pixels(image))
+
+    written = write_targets(palette)
+    if not args.no_reload:
+        reload_apps()
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(stamp)
+    print(f"theme-sync: {image.name} -> {len(written)} files")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

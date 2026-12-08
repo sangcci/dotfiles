@@ -1,4 +1,4 @@
-# Local theme lives in themes/vesper.toml.
-theme = "vesper"
+# theme-sync generates themes/wallpaper.toml from the wallpaper.
+theme = "wallpaper"
 diff_view = "side-by-side"
 comment_vim = true
