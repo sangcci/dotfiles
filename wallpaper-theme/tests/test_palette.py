@@ -3,7 +3,7 @@ import unittest
 from support import IMAGES
 
 from wallpaper_theme import output
-from wallpaper_theme.color import hue_delta
+from wallpaper_theme.color import hue_delta, rgb_to_oklab, to_lch
 from wallpaper_theme.palette import ANSI_HUES, build_palette
 
 TEXT_ROLES = ["comment", "fg_muted", "text", "fg", "accent", "accent_light", "accent2"] + [
@@ -46,6 +46,11 @@ class BuildPaletteTest(unittest.TestCase):
     def test_background_takes_the_wallpaper_hue(self):
         bg = self.palettes["dark blue with orange"]["bg"]
         self.assertGreater(bg.rgb[2], bg.rgb[0])  # bluish, not neutral or warm
+
+    def test_nearly_black_and_white_image_takes_its_light_tint_as_accent(self):
+        cream_hue = to_lch(rgb_to_oklab((253, 249, 236)))[2]
+        accent = self.palettes["cream moon on black"]["accent"]
+        self.assertLessEqual(abs(hue_delta(cream_hue, accent.H)), 10)
 
     def test_same_image_gives_same_palette(self):
         pixels = IMAGES["green forest"]

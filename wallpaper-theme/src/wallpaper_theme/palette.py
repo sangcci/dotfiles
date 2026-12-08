@@ -55,8 +55,13 @@ def build_palette(pixels):
         return c[1] * math.sqrt(c[3]) * (1.0 if 0.25 < c[0] < 0.95 else 0.5)
 
     vivid.sort(key=salience, reverse=True)
-    accent_hue, accent_chroma = (vivid[0][2], vivid[0][1]) if vivid else (base_hue, 0.06)
-    others = [c for c in vivid[1:] if abs(hue_delta(accent_hue, c[2])) >= 50]
+    # A nearly black-and-white image has no vivid color. Its accent then comes
+    # from the most visible faintly tinted color, such as a cream moon on black,
+    # and keeps that softness instead of the faint tint of the background.
+    candidates = vivid or sorted((c for c in clusters if c[1] >= 0.01), key=salience, reverse=True)
+    chroma_floor = 0.06 if vivid else 0.04
+    accent_hue, accent_chroma = (candidates[0][2], candidates[0][1]) if candidates else (base_hue, chroma_floor)
+    others = [c for c in candidates[1:] if abs(hue_delta(accent_hue, c[2])) >= 50]
     if others:
         accent2_hue, accent2_chroma = others[0][2], others[0][1]
     else:
@@ -80,7 +85,7 @@ def build_palette(pixels):
         "fg": gray(0.97, tint * 0.3),
     }
     bg = p["bg"]
-    p["accent"] = Color(0.85, min(max(accent_chroma, 0.06), 0.13), accent_hue).readable_on(bg)
+    p["accent"] = Color(0.85, min(max(accent_chroma, chroma_floor), 0.13), accent_hue).readable_on(bg)
     p["accent_light"] = Color(0.89, p["accent"].C * 0.75, accent_hue).readable_on(bg)
     p["accent2"] = Color(0.87, min(max(accent2_chroma, 0.05), 0.12), accent2_hue).readable_on(bg)
 
