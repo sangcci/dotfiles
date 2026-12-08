@@ -11,6 +11,7 @@ Personal dotfiles managed mainly by GNU Stow. The setup is optimized for **macOS
 - **Yazi**: Primary terminal file manager.
 - **Git / fzf / bat**: Modern CLI defaults and themes.
 - **Nix**: nix-darwin configuration modules for macOS setup.
+- **Wallpaper theme**: One palette generated from the macOS wallpaper, applied to Rex, terminals, editors, and CLI tools.
 
 # Requirements & Toolkit
 
@@ -65,6 +66,7 @@ Personal dotfiles managed mainly by GNU Stow. The setup is optimized for **macOS
 ├── rex/           Rex terminal multiplexer key bindings (init.lua)
 ├── tuicr/         tuicr code-review TUI config and theme
 ├── vscode/        Deprecated VS Code config
+├── wallpaper-theme/ theme-sync and templates that theme everything from the wallpaper
 ├── yazi/          Yazi config and flavors
 ├── windows/       Windows host PowerShell configuration
 ├── zed/           Zed config, tasks, and Kotlin LSP proxy

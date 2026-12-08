@@ -71,7 +71,7 @@
   "formatter": "language_server",
   "ui_font_size": 15.0,
   "buffer_font_size": 16.0,
-  "theme": "Vesper (Blurred)",
+  "theme": "Wallpaper (Blurred)",
   "lsp": {
     "jdtls": {
       "settings": {

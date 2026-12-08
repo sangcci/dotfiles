@@ -1,0 +1,27 @@
+{
+  "name": "Wallpaper",
+  "base": "dark",
+  "overrides": {
+    "claude": "{{accent}}",
+    "text": "{{fg}}",
+    "inverseText": "{{bg}}",
+    "inactive": "{{comment}}",
+    "subtle": "{{fg_dim}}",
+    "suggestion": "{{accent}}",
+    "permission": "{{accent}}",
+    "remember": "{{fg_muted}}",
+    "success": "{{green}}",
+    "error": "{{red}}",
+    "warning": "{{yellow}}",
+    "merged": "{{magenta}}",
+    "promptBorder": "{{border}}",
+    "planMode": "{{accent2}}",
+    "autoAccept": "{{accent_light}}",
+    "bashBorder": "{{red}}",
+    "diffAdded": "{{diff_add_bg}}",
+    "diffRemoved": "{{diff_del_bg}}",
+    "diffAddedWord": "{{diff_add_word}}",
+    "diffRemovedWord": "{{diff_del_word}}",
+    "userMessageBackground": "{{bg_raised}}"
+  }
+}
