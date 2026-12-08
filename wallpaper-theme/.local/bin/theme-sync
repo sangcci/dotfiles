@@ -208,26 +208,37 @@ def current_wallpaper():
 def extension_image(provider):
     """Return an image for an extension wallpaper such as the macOS defaults.
 
-    The extension bundle under /System ships its images readable by anyone;
-    the dark variant matches the dark theme. Only when the bundle has no image
-    fall back to the frame the wallpaper agent cached in its container, which
-    macOS hides from launchd jobs, so that path works only when run by hand.
+    The store names built-in kinds com.apple.wallpaper.choice.<kind>; their
+    extension is com.apple.wallpaper.extension.<kind>. Others, such as Tahoe,
+    store the extension id itself.
+
+    Some extension bundles under /System ship the wallpaper as an image whose
+    name says dark or light; the dark one matches the dark theme, and anyone
+    can read it. Other bundle images are UI pieces (the Macintosh wallpaper
+    ships cursors and icons), so they are not used. Otherwise fall back to
+    the frame the wallpaper agent cached in its container. macOS hides that
+    container from launchd jobs, so this works only when run by hand, and
+    animated kinds such as Macintosh cache no frame at all.
     """
+    extension = provider.replace(".wallpaper.choice.", ".wallpaper.extension.")
     for appex in EXTENSION_DIR.glob("*.appex"):
         # Search the raw bytes: some of these Info.plist files, including the
         # wallpaper ones, are XML that Python's plistlib refuses to parse.
         try:
-            if f"<string>{provider}</string>".encode() not in (appex / "Contents/Info.plist").read_bytes():
+            if f"<string>{extension}</string>".encode() not in (appex / "Contents/Info.plist").read_bytes():
                 continue
         except OSError:
             continue
-        images = [p for p in (appex / "Contents/Resources").iterdir() if p.suffix.lower() in IMAGE_SUFFIXES]
-        dark = [p for p in images if "dark" in p.name.lower()]
-        if images:
-            return max(dark or images, key=lambda p: p.stat().st_size)
+        dark = [
+            p
+            for p in (appex / "Contents/Resources").iterdir()
+            if p.suffix.lower() in IMAGE_SUFFIXES and "dark" in p.name.lower()
+        ]
+        if dark:
+            return max(dark, key=lambda p: p.stat().st_size)
 
     try:
-        frames = [p for p in (EXTENSION_CACHE / f"extension-{provider}").iterdir() if p.suffix in IMAGE_SUFFIXES]
+        frames = [p for p in (EXTENSION_CACHE / f"extension-{extension}").iterdir() if p.suffix in IMAGE_SUFFIXES]
         newest = max(frames, key=lambda p: p.stat().st_mtime)
         newest.open("rb").close()  # launchd jobs may list the files but not open them
         return newest

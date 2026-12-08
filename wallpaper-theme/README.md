@@ -11,7 +11,15 @@ It needs only macOS `sips` and Python 3; nothing else to install.
 
 ## How the palette is built
 
-`theme-sync` reads the most recently set desktop wallpaper from `~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`. A picture wallpaper gives its file; an Aerial gives the thumbnail macOS keeps for it. A built-in extension wallpaper such as Tahoe gives the dark image shipped in its bundle under `/System/Library/ExtensionKit/Extensions`, because macOS hides the wallpaper agent's own cache from launchd jobs. When no image is found, the current theme stays.
+`theme-sync` reads the most recently set desktop wallpaper from `~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`. A picture wallpaper gives its file; an Aerial gives the thumbnail macOS keeps for it. Built-in macOS wallpapers depend on the kind:
+
+| Kind | Image | Applied automatically |
+|------|-------|-----------------------|
+| Tahoe, Sequoia | The dark image shipped in the bundle under `/System/Library/ExtensionKit/Extensions` | Yes |
+| Sonoma, Dynamic | The frame the wallpaper agent caches in its container | No: macOS hides that container from launchd jobs, so run `theme-sync` by hand |
+| Macintosh, Gradient | None; they are drawn live and never cached | No |
+
+When no image is found, the current theme stays and the log says so.
 
 The image is clustered in OKLab, then:
 
