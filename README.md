@@ -59,6 +59,7 @@ Personal dotfiles managed mainly by GNU Stow. The setup is optimized for **macOS
 ├── git/           git config, ignore, hooks, commitlint
 ├── jankyborders/  JankyBorders config
 ├── kitty/         Kitty terminal config
+├── mddog/         mddog Markdown viewer config
 ├── nix/           nix-darwin config
 ├── nvim/          Neovim config
 ├── obsidian/      Obsidian CSS snippets
@@ -84,6 +85,7 @@ stow zsh
 stow git
 stow nvim
 stow kitty
+stow mddog
 stow ghostty
 stow fzf
 stow bat
