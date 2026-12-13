@@ -1,7 +1,7 @@
 [project]
 name = "wallpaper-theme"
 version = "0.1.0"
-description = "Generate one color theme from the macOS wallpaper and apply it to every program"
+description = "Generate one color theme from the desktop wallpaper (macOS or GNOME) and apply it to every program"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []

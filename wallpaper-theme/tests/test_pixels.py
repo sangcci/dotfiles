@@ -44,5 +44,20 @@ class ReadPixelsTest(TempDirTest):
         self.assertTrue(all(abs(r - 200) < 10 and g < 60 and b < 60 for r, g, b in result))
 
 
+class ReadPixelsPillowTest(TempDirTest):
+    """Pillow reads the image where sips does not exist; skipped without Pillow."""
+
+    def test_reads_and_downscales_a_png(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow is not installed")
+        png = self.tmp / "image.png"
+        Image.new("RGB", (40, 20), (200, 40, 40)).save(png)
+        result = pixels.read_pixels_pillow(png, size=10)
+        self.assertEqual(len(result), 10 * 5)
+        self.assertTrue(all(abs(r - 200) < 10 and g < 60 and b < 60 for r, g, b in result))
+
+
 if __name__ == "__main__":
     unittest.main()

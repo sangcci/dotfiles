@@ -1,6 +1,8 @@
-"""Find the image that stands for the current macOS wallpaper."""
+"""Find the image that stands for the current wallpaper (macOS or GNOME)."""
 
 import plistlib
+import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -13,6 +15,35 @@ IMAGE_SUFFIXES = {".bmp", ".png", ".jpg", ".jpeg", ".heic"}
 
 
 def current_wallpaper():
+    """Return the current wallpaper's image file, or None."""
+    return macos_wallpaper() if sys.platform == "darwin" else gnome_wallpaper()
+
+
+def gsettings(schema, key):
+    """Return a gsettings string value without its quotes, or "" if unavailable."""
+    try:
+        result = subprocess.run(["gsettings", "get", schema, key], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return result.stdout.strip().strip("'") if result.returncode == 0 else ""
+
+
+def gnome_wallpaper():
+    """Return the picture GNOME shows as the desktop background, or None.
+
+    GNOME keeps a plain file URI per color scheme. The dark theme is always
+    dark, so the dark picture is used when the desktop prefers dark.
+    """
+    key = "picture-uri"
+    if gsettings("org.gnome.desktop.interface", "color-scheme") == "prefer-dark":
+        key = "picture-uri-dark"
+    uri = gsettings("org.gnome.desktop.background", key) or gsettings("org.gnome.desktop.background", "picture-uri")
+    if not uri.startswith("file://"):
+        return None
+    return Path(unquote(urlparse(uri).path))
+
+
+def macos_wallpaper():
     """Return the image of the most recently set desktop wallpaper, or None.
 
     The store keeps one desktop entry per display and space; the most

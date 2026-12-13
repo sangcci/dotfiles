@@ -1,5 +1,6 @@
-"""Read an image's pixels with macOS sips."""
+"""Read an image's pixels with macOS sips, or with Pillow elsewhere."""
 
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -7,6 +8,22 @@ from pathlib import Path
 
 
 def read_pixels(image, size=96):
+    """Downscale image and return its pixels as RGB tuples."""
+    if shutil.which("sips"):
+        return read_pixels_sips(image, size)
+    return read_pixels_pillow(image, size)
+
+
+def read_pixels_pillow(image, size):
+    from PIL import Image  # python3-pil on Ubuntu; imported here so macOS needs no Pillow
+
+    with Image.open(image) as img:
+        img = img.convert("RGB")
+        img.thumbnail((size, size))
+        return list(img.getdata())
+
+
+def read_pixels_sips(image, size):
     """Downscale image with sips and return its pixels as RGB tuples."""
     with tempfile.TemporaryDirectory() as tmp:
         bmp = Path(tmp) / "wallpaper.bmp"

@@ -1,6 +1,7 @@
 """Render the templates and write each theme where its program looks for it."""
 
 import re
+import sys
 from pathlib import Path
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -18,6 +19,8 @@ TARGETS = {
     "tuicr.toml": [".config/tuicr/themes/wallpaper.toml"],
     "yazi.toml": [".config/yazi/flavors/wallpaper.yazi/flavor.toml"],
     "nvim-colors.lua": [".local/share/nvim/site/colors/wallpaper.lua"],
+    # GNOME reads libadwaita colors from gtk-4.0 and older GTK apps from gtk-3.0.
+    "gtk.css": [".config/gtk-3.0/gtk.css", ".config/gtk-4.0/gtk.css"],
     "claude.json": [".claude/themes/wallpaper.json"],
     "zed.json": [
         ".config/zed/themes/wallpaper.json",
@@ -49,6 +52,8 @@ def app_installed(target, home):
     parts = Path(target).parts
     if parts[0] in (".cache", ".local"):
         return True
+    if parts[1] in ("gtk-3.0", "gtk-4.0"):
+        return sys.platform != "darwin"  # GNOME creates these only once an app needs them
     root = home.joinpath(*parts[:2]) if parts[0] == ".config" else home / parts[0]
     return root.exists()
 

@@ -111,5 +111,30 @@ class CurrentWallpaperTest(TempDirTest):
             self.assertIsNone(wallpaper.extension_image("com.apple.wallpaper.choice.sonoma"))
 
 
+class GnomeWallpaperTest(unittest.TestCase):
+    """The picture GNOME stores as a file URI, per color scheme."""
+
+    def pick(self, values):
+        def fake(schema, key):
+            return values.get(key, "")
+
+        with mock.patch.object(wallpaper, "gsettings", fake):
+            return wallpaper.gnome_wallpaper()
+
+    def test_light_desktop_uses_the_plain_picture(self):
+        values = {"color-scheme": "default", "picture-uri": "file:///home/a/My%20Pics/a.jpg", "picture-uri-dark": "file:///b.jpg"}
+        self.assertEqual(self.pick(values), Path("/home/a/My Pics/a.jpg"))
+
+    def test_dark_desktop_uses_the_dark_picture(self):
+        values = {"color-scheme": "prefer-dark", "picture-uri": "file:///a.jpg", "picture-uri-dark": "file:///b.jpg"}
+        self.assertEqual(self.pick(values), Path("/b.jpg"))
+
+    def test_dark_desktop_without_dark_picture_falls_back(self):
+        self.assertEqual(self.pick({"color-scheme": "prefer-dark", "picture-uri": "file:///a.jpg"}), Path("/a.jpg"))
+
+    def test_no_picture_gives_none(self):
+        self.assertIsNone(self.pick({"picture-uri": ""}))
+
+
 if __name__ == "__main__":
     unittest.main()

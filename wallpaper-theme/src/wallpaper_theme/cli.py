@@ -9,6 +9,7 @@ Usage:
 
 import argparse
 import hashlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -33,6 +34,15 @@ def fingerprint(image):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def palette_of(image):
+    """Build the palette for image, or None (after saying why) if it cannot be read."""
+    try:
+        return palette.build_palette(pixels.read_pixels(image))
+    except (OSError, ImportError, subprocess.CalledProcessError) as error:
+        print(f"theme-sync: cannot read {image.name}: {error}; keeping the current theme", file=sys.stderr)
+        return None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="theme-sync", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("image", nargs="?", type=Path, help="image to use instead of the current wallpaper")
@@ -47,21 +57,24 @@ def main(argv=None):
         return 0
 
     if args.print:
-        for name, color in palette.build_palette(pixels.read_pixels(image)).items():
+        colors = palette_of(image)
+        for name, color in (colors or {}).items():
             r, g, b = color.rgb
             print(f"\033[48;2;{r};{g};{b}m    \033[0m {color.hex()}  {name}")
         return 0
 
-    # launchd runs this on every change to the wallpaper store, including ones
+    # launchd and systemd run this on every change to the wallpaper store, including ones
     # that do not change the picture, so skip when the inputs are the same.
     stamp = fingerprint(image)
     if not (args.force or args.image) and STATE_FILE.exists() and STATE_FILE.read_text() == stamp:
         return 0
 
-    colors = palette.build_palette(pixels.read_pixels(image))
+    colors = palette_of(image)
+    if colors is None:
+        return 0
     written = output.write_targets(colors)
     if not args.no_reload:
-        apps.reload_apps()
+        apps.reload_apps(colors)
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(stamp)
     print(f"theme-sync: {image.name} -> {len(written)} files")
