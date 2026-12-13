@@ -1,8 +1,21 @@
+-- NOTE: use the uv managed python. Resolve it per machine instead of hardcoding
+-- the platform-specific path. Leave pythonPath unset when uv has none, so
+-- pyright falls back to its own detection.
+local function uv_python()
+	if vim.fn.executable("uv") == 0 then
+		return nil
+	end
+	local path = vim.fn.system({ "uv", "python", "find", "--managed-python" })
+	if vim.v.shell_error ~= 0 then
+		return nil
+	end
+	return vim.trim(path)
+end
+
 return {
 	settings = {
 		python = {
-			-- NOTE: use uv python.
-			pythonPath = vim.fn.expand("~/.local/share/uv/python/cpython-3.13.5-macos-aarch64-none/bin/python3.13"),
+			pythonPath = uv_python(),
 		},
 	},
 }
