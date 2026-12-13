@@ -54,7 +54,6 @@ Personal dotfiles managed mainly by GNU Stow. The setup is optimized for **macOS
 ├── bat/           bat config and themes
 ├── claude/        Claude Code terminal theme
 ├── fzf/           fzf and fzf-tab color config
-├── fzf-git/       vendored fzf-git key bindings
 ├── ghostty/       Ghostty config and themes
 ├── git/           git config, ignore, hooks, commitlint
 ├── jankyborders/  JankyBorders config

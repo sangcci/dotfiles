@@ -53,6 +53,8 @@ The laptop runs Ubuntu 24.04 LTS to stay close to the AWS EC2 environment used f
    chsh -s ~/.nix-profile/bin/zsh
    ```
 
+The Linux profile also clones zplug to `~/.zplug` on the first switch (the zsh config expects it there) and links the Ghostty config. The Ghostty binary itself is not installed by Nix: a Nix-built GUI app cannot find the GPU drivers on Ubuntu, so install it from a native package and let this repository supply only its config.
+
 After the first switch, update with `home-manager switch --flake ~/dotfiles/nix/.config/nix#sangcci@ubuntu`.
 
 Docker, Terraform, and the AWS CLI are not part of the profile. Install Docker Engine from Docker's apt repository so the daemon and kernel integration match what runs on EC2, and install the AWS CLI v2 from AWS's official installer.
