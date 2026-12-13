@@ -39,6 +39,7 @@ require("plugins.git.gitsigns")
 require("plugins.util.fidget")
 require("plugins.util.which-key")
 require("plugins.util.dropbar")
+require("plugins.util.garbage-day")
 
 -- LSP
 require("lsp.lsp-configs")

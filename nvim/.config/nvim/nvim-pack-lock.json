@@ -46,6 +46,10 @@
       "rev": "7a1c9f7897a4eb078b157a04c7af81e5869215b1",
       "src": "https://github.com/rafamadriz/friendly-snippets"
     },
+    "garbage-day.nvim": {
+      "rev": "225b715cf7e502977e5e040219cf5009eed70ee1",
+      "src": "https://github.com/zeioth/garbage-day.nvim"
+    },
     "gitsigns.nvim": {
       "rev": "dc7698f932792a764d3db95fedee26c38e728355",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
