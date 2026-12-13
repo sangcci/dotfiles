@@ -1,5 +1,5 @@
 {
-  description = "Sangcci's nix-darwin configuration";
+  description = "Sangcci's nix-darwin and Home Manager configuration";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -25,6 +25,15 @@
         system = linuxSystem;
         config.allowUnfree = true;
       };
+
+      linuxHome = home-manager.lib.homeManagerConfiguration {
+        pkgs = linuxPkgs;
+        extraSpecialArgs = { inherit self; };
+        modules = [
+          ./modules/home/common.nix
+          ./modules/home/linux.nix
+        ];
+      };
     in
     {
       darwinConfigurations."Hyeoks-MacBook-Pro" = nix-darwin.lib.darwinSystem {
@@ -36,13 +45,9 @@
         ];
       };
 
-      homeConfigurations."sangcci@debian-wsl" = home-manager.lib.homeManagerConfiguration {
-        pkgs = linuxPkgs;
-        extraSpecialArgs = { inherit self; };
-        modules = [
-          ./modules/home/common.nix
-          ./modules/home/linux.nix
-        ];
+      homeConfigurations = {
+        "sangcci@debian" = linuxHome;
+        "sangcci@ubuntu" = linuxHome;
       };
     };
 }
