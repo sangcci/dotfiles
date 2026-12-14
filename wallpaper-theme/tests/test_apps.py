@@ -3,6 +3,8 @@ import io
 import unittest
 from unittest import mock
 
+from support import TempDirTest
+
 from wallpaper_theme import apps
 from wallpaper_theme.color import Color
 
@@ -54,6 +56,37 @@ class ReloadGnomeTest(unittest.TestCase):
     def test_without_the_dock_only_dark_mode_is_set(self):
         calls = self.reload("org.gnome.desktop.interface")
         self.assertFalse(any(apps.DOCK_SCHEMA in c for c in calls if c[:2] == ["gsettings", "set"]))
+
+
+class ReloadShellThemeTest(TempDirTest):
+    """The top bar theme alternates between its two copies, and never selects a missing one."""
+
+    def reload(self, current, written):
+        for name in written:
+            css = self.tmp / f".local/share/themes/{name}/gnome-shell/gnome-shell.css"
+            css.parent.mkdir(parents=True)
+            css.write_text("")
+        sets = []
+
+        def fake_run(args, **kwargs):
+            if args[:2] == ["gsettings", "set"]:
+                sets.append(args[2:])
+            return mock.Mock(returncode=0, stdout=f"'{current}'\n", stderr="")
+
+        with mock.patch.object(apps.subprocess, "run", fake_run):
+            apps.reload_shell_theme(self.tmp)
+        return sets
+
+    def test_switches_to_the_other_copy(self):
+        sets = self.reload("wallpaper-a", ["wallpaper-a", "wallpaper-b"])
+        self.assertEqual(sets, [[apps.USER_THEME_SCHEMA, "name", "wallpaper-b"]])
+
+    def test_starts_with_the_first_copy_from_another_theme(self):
+        sets = self.reload("", ["wallpaper-a", "wallpaper-b"])
+        self.assertEqual(sets, [[apps.USER_THEME_SCHEMA, "name", "wallpaper-a"]])
+
+    def test_a_theme_that_was_not_written_is_never_selected(self):
+        self.assertEqual(self.reload("wallpaper-a", []), [])
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ import plistlib
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from support import IMAGES, TempDirTest
 
@@ -21,6 +22,9 @@ class RenderTest(unittest.TestCase):
 
     def test_strip_filter_drops_the_hash(self):
         self.assertEqual(output.render("{{bg|strip}}", self.palette, "t"), "000000")
+
+    def test_rgb_filter_gives_decimal_channels(self):
+        self.assertEqual(output.render("rgba({{fg|rgb}}, 0.5)", self.palette, "t"), "rgba(255, 255, 255, 0.5)")
 
     def test_unknown_color_is_an_error(self):
         with self.assertRaises(KeyError):
@@ -73,6 +77,35 @@ class WriteTargetsTest(TempDirTest):
         self.assertEqual(written, [".config/kitty/nested/theme.conf", ".cache/x/theme.conf"])
         self.assertEqual((self.home / ".config/kitty/nested/theme.conf").read_text(), "bg=#000000\n")
         self.assertFalse((self.home / ".config/missing-app").exists())
+
+
+class ShellThemeTest(TempDirTest):
+    """The top bar theme is written under both names, and only where Ubuntu's Shell theme exists."""
+
+    palette = {"bg": Color(0.17, 0.0, 0.0), "fg": Color(0.97, 0.0, 0.0), "accent": Color(0.85, 0.1, 260)}
+
+    def setUp(self):
+        super().setUp()
+        self.home = self.tmp / "home"
+        self.base = self.tmp / "Yaru-dark.css"
+        self.base.write_text("")
+        targets = {output.SHELL_TEMPLATE: output.TARGETS[output.SHELL_TEMPLATE]}
+        self.write = lambda: output.write_targets(self.palette, self.home, targets=targets)
+
+    def test_both_copies_import_the_base_and_make_the_panel_transparent(self):
+        with mock.patch.object(output, "SHELL_BASES", (str(self.base),)):
+            written = self.write()
+        self.assertEqual(len(written), 2)
+        for name in output.SHELL_THEMES:
+            css = (self.home / f".local/share/themes/{name}/gnome-shell/gnome-shell.css").read_text()
+            self.assertIn(f'@import url("{self.base}");', css)
+            self.assertIn("background-color: rgba(", css)
+            self.assertNotIn("@BASE@", css)
+
+    def test_nothing_is_written_without_a_base_theme(self):
+        with mock.patch.object(output, "SHELL_BASES", (str(self.tmp / "missing.css"),)):
+            self.assertEqual(self.write(), [])
+        self.assertFalse((self.home / ".local/share/themes").exists())
 
 
 if __name__ == "__main__":

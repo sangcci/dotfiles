@@ -1,12 +1,13 @@
 # wallpaper-theme
 
-macOS나 Ubuntu(GNOME)의 배경화면을 바꾸면 터미널, 에디터, CLI 도구의 색도 배경화면에 어울리게 자동으로 바뀐다. Ubuntu에서는 GTK 앱의 색과 독의 반투명 배경도 따라간다. 따로 고를 테마는 없고, 색은 모두 배경화면에서 가져온다.
+macOS나 Ubuntu(GNOME)의 배경화면을 바꾸면 터미널, 에디터, CLI 도구의 색도 배경화면에 어울리게 자동으로 바뀐다. Ubuntu에서는 GTK 앱의 색, 독과 상단바의 반투명 배경도 따라간다. 따로 고를 테마는 없고, 색은 모두 배경화면에서 가져온다.
 
 ## 필요한 도구
 
 | 도구 | 용도 | 설치 |
 |------|------|------|
 | macOS 또는 Ubuntu 24.04 (GNOME) | 배경화면 설정을 읽음 | |
+| GNOME Shell 확장 `user-theme` (Ubuntu) | 상단바 테마를 불러옴 | `sudo apt install gnome-shell-extensions` 후 아래 "상단바 켜기" 참고 |
 | Python 3.9 이상 | `theme-sync` 실행 | macOS 기본 `/usr/bin/python3`나 Ubuntu 기본 `python3`로 충분함. 테스트는 3.11 이상이 필요함 |
 | `sips` (macOS) | 이미지를 줄이고 픽셀을 읽음 | macOS에 기본으로 들어 있음 |
 | Pillow (Ubuntu) | 이미지를 줄이고 픽셀을 읽음 | `sudo apt install python3-pil` |
@@ -55,7 +56,7 @@ theme-sync --print ~/Pictures/a.jpg # 파일은 건드리지 않고 이 사진�
 |----------|---------------------|
 | Rex, Kitty, Neovim, Zed | 바로 |
 | Ghostty | 설정을 다시 불러올 때 |
-| GNOME 독 (Ubuntu) | 바로 |
+| GNOME 독과 상단바 (Ubuntu) | 바로 |
 | GTK와 libadwaita 앱 (Ubuntu) | 앱을 다시 열 때 |
 | fzf, bat, tuicr | 다음에 실행할 때 |
 | yazi, ZQLZ | 다시 시작할 때 |
@@ -98,9 +99,22 @@ GNOME에는 창 뒤를 흐리게 하는 기능이 없어서 블러 없이 반투
 - 독: Ubuntu Dock의 배경색을 팔레트의 `bg`로, 투명도를 0.8로 설정한다. `apps.py`의 `DOCK_OPACITY`로 바꾼다.
 - GTK와 libadwaita 앱: `~/.config/gtk-3.0/gtk.css`와 `gtk-4.0/gtk.css`를 덮어쓴다. 창, 헤더바, 사이드바 배경이 반투명이고 강조색이 배경화면을 따라간다. 이 두 파일에 직접 쓴 스타일은 사라진다.
 - 터미널: Ghostty의 `background-opacity`를 쓴다. 이미 설정에 들어 있다.
-- 상단 패널은 확장 없이는 반투명으로 만들 수 없어서 그대로 둔다.
+- 상단바: `~/.local/share/themes/wallpaper-a`와 `wallpaper-b`에 GNOME Shell 테마를 쓰고, `user-theme` 확장으로 불러온다. 배경은 팔레트의 `bg`를 0.35 투명도로 칠한다. Ubuntu의 Yaru 셸 테마를 그대로 가져온 뒤 상단바만 덮어쓰므로 다른 부분은 그대로다. 투명도는 `templates/gnome-shell.css`에서 바꾼다. GNOME Shell은 테마 이름이 바뀔 때만 스타일을 다시 읽어서, 같은 테마를 두 이름으로 쓰고 배경화면이 바뀔 때마다 둘 사이를 번갈아 전환한다.
 
 테마는 항상 어두우므로 `theme-sync`는 GNOME의 `color-scheme`도 `prefer-dark`로 바꾼다.
+
+### 상단바 켜기 (Ubuntu, 처음 한 번)
+
+`user-theme` 확장이 켜져 있어야 상단바에 적용된다. 확장을 처음 설치하면 로그아웃했다가 다시 로그인해야 GNOME이 인식한다.
+
+```bash
+sudo apt install gnome-shell-extensions
+gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
+# 로그아웃 후 다시 로그인한 뒤
+theme-sync --force
+```
+
+확장이 없으면 `theme-sync`는 상단바만 건너뛰고 나머지는 그대로 적용한다. Yaru 셸 테마를 찾지 못하는 환경(`/usr/share/themes/Yaru-dark`와 `/usr/share/themes/Yaru`가 모두 없는 경우)에서는 상단바 테마를 쓰지 않는다.
 
 ## 테마가 바뀌지 않을 때
 
