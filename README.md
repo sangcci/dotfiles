@@ -58,6 +58,7 @@ Personal dotfiles managed mainly by GNU Stow. The setup is optimized for **macOS
 ├── git/           git config, ignore, hooks, commitlint
 ├── jankyborders/  JankyBorders config
 ├── kitty/         Kitty terminal config
+├── markedit/      MarkEdit settings
 ├── mddog/         mddog Markdown viewer config
 ├── nix/           nix-darwin config
 ├── nvim/          Neovim config
@@ -100,6 +101,8 @@ stow zed
 stow --ignore='^README\.md$' zqlz
 stow --ignore='^README\.md$' claude
 ```
+
+MarkEdit은 stow 대신 절대 경로 심볼릭 링크로 연결한다. 방법은 [`markedit/README.md`](markedit/README.md)를 본다.
 
 For Windows host settings, see [`windows/README.md`](windows/README.md). WSL should use its own Linux/Nix configuration rather than this Windows bootstrap.
 
