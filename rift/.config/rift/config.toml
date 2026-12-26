@@ -1,0 +1,99 @@
+# aerospace/.config/aerospace/aerospace.toml 을 옮긴 설정
+
+[settings]
+animate = false
+default_disable = false
+focus_follows_mouse = false
+mouse_follows_focus = false
+mouse_hides_on_focus = false
+
+[settings.layout]
+mode = "traditional"
+
+# AeroSpace accordion-padding
+[settings.layout.stack]
+stack_offset = 30.0
+default_orientation = "same"
+
+[settings.layout.gaps]
+outer = { top = 16, left = 16, bottom = 16, right = 16 }
+inner = { horizontal = 6, vertical = 6 }
+
+[settings.ui.stack_line]
+enabled = false
+
+[virtual_workspaces]
+mode = "global"
+default_workspace_count = 10
+workspace_names = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+
+# 1~5는 내장 디스플레이. 지정이 없는 6~10은 외장 디스플레이에 배정된다.
+workspace_rules = [
+  { workspace = 0, display = "builtin" },
+  { workspace = 1, display = "builtin" },
+  { workspace = 2, display = "builtin" },
+  { workspace = 3, display = "builtin" },
+  { workspace = 4, display = "builtin" },
+]
+
+[keys]
+
+# layout
+"Alt + Shift + Space" = "toggle_window_floating"
+"Ctrl + Alt + F" = "toggle_window_floating"
+"Alt + Slash" = "toggle_orientation"
+"Alt + Comma" = "toggle_stack"
+
+# focus
+"Ctrl + Alt + H" = { move_focus = "left" }
+"Ctrl + Alt + J" = { move_focus = "down" }
+"Ctrl + Alt + K" = { move_focus = "up" }
+"Ctrl + Alt + L" = { move_focus = "right" }
+
+# move
+"Ctrl + Alt + Meta + H" = { move_node = "left" }
+"Ctrl + Alt + Meta + J" = { move_node = "down" }
+"Ctrl + Alt + Meta + K" = { move_node = "up" }
+"Ctrl + Alt + Meta + L" = { move_node = "right" }
+
+# resize
+"Ctrl + Alt + Minus" = { resize_window_shrink = "smart" }
+"Ctrl + Alt + Equal" = { resize_window_grow = "smart" }
+
+# workspace (0부터 시작하는 index)
+"Ctrl + Alt + Left" = "prev_workspace"
+"Ctrl + Alt + Right" = "next_workspace"
+"Ctrl + Alt + 1" = { switch_to_workspace = 0 }
+"Ctrl + Alt + 2" = { switch_to_workspace = 1 }
+"Ctrl + Alt + 3" = { switch_to_workspace = 2 }
+"Ctrl + Alt + 4" = { switch_to_workspace = 3 }
+"Ctrl + Alt + 5" = { switch_to_workspace = 4 }
+"Ctrl + Alt + 6" = { switch_to_workspace = 5 }
+"Ctrl + Alt + 7" = { switch_to_workspace = 6 }
+"Ctrl + Alt + 8" = { switch_to_workspace = 7 }
+"Ctrl + Alt + 9" = { switch_to_workspace = 8 }
+"Ctrl + Alt + 0" = { switch_to_workspace = 9 }
+"Ctrl + Alt + Meta + 1" = { move_window_to_workspace = 0 }
+"Ctrl + Alt + Meta + 2" = { move_window_to_workspace = 1 }
+"Ctrl + Alt + Meta + 3" = { move_window_to_workspace = 2 }
+"Ctrl + Alt + Meta + 4" = { move_window_to_workspace = 3 }
+"Ctrl + Alt + Meta + 5" = { move_window_to_workspace = 4 }
+"Ctrl + Alt + Meta + 6" = { move_window_to_workspace = 5 }
+"Ctrl + Alt + Meta + 7" = { move_window_to_workspace = 6 }
+"Ctrl + Alt + Meta + 8" = { move_window_to_workspace = 7 }
+"Ctrl + Alt + Meta + 9" = { move_window_to_workspace = 8 }
+"Ctrl + Alt + Meta + 0" = { move_window_to_workspace = 9 }
+"Ctrl + Alt + Tab" = "switch_to_last_workspace"
+"Ctrl + Alt + Shift + Tab" = { move_workspace_to_display = { selector = "right", wrap_around = true } }
+
+# service mode
+"Ctrl + Alt + Shift + Semicolon" = { binding_mode = "service" }
+
+[binding_modes.service]
+"Escape" = ["reload_config", { binding_mode = "default" }]
+"R" = ["unjoin_windows", "balance", { binding_mode = "default" }]
+"F" = ["toggle_window_floating", { binding_mode = "default" }]
+"Alt + Shift + H" = [{ join_window = "left" }, { binding_mode = "default" }]
+"Alt + Shift + J" = [{ join_window = "down" }, { binding_mode = "default" }]
+"Alt + Shift + K" = [{ join_window = "up" }, { binding_mode = "default" }]
+"Alt + Shift + L" = [{ join_window = "right" }, { binding_mode = "default" }]
