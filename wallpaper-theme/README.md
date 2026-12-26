@@ -61,6 +61,7 @@ theme-sync --print ~/Pictures/a.jpg # 파일은 건드리지 않고 이 사진�
 | fzf, bat, tuicr | 다음에 실행할 때 |
 | yazi, ZQLZ | 다시 시작할 때 |
 | Claude Code | 처음 한 번 `/theme`에서 골라 두면 이후 자동으로 따라감 |
+| Claude Code 하단 바(claude-powerline) | 다음에 바를 그릴 때. `~/.claude/claude-powerline.json`을 덮어쓰므로 바 구성은 템플릿에서 고침 |
 
 각 프로그램은 자기 테마 기능으로 `wallpaper`라는 테마를 쓴다. 예를 들어 Neovim은 `:colorscheme wallpaper`를, Ghostty는 `theme = wallpaper`를 쓴다.
 

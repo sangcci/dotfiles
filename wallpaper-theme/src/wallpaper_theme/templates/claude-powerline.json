@@ -1,0 +1,28 @@
+{
+  "theme": "custom",
+  "colors": {
+    "custom": {
+      "directory": { "bg": "transparent", "fg": "{{accent}}" },
+      "git": { "bg": "transparent", "fg": "{{green}}" },
+      "model": { "bg": "transparent", "fg": "{{magenta}}" },
+      "context": { "bg": "transparent", "fg": "{{cyan}}" },
+      "block": { "bg": "transparent", "fg": "{{yellow}}" },
+      "weekly": { "bg": "transparent", "fg": "{{red}}" }
+    }
+  },
+  "display": {
+    "style": "minimal",
+    "lines": [
+      {
+        "segments": {
+          "directory": { "enabled": true, "style": "basename" },
+          "git": { "enabled": true },
+          "model": { "enabled": true },
+          "context": { "enabled": true },
+          "block": { "enabled": true, "displayStyle": "text" },
+          "weekly": { "enabled": true, "displayStyle": "text" }
+        }
+      }
+    ]
+  }
+}

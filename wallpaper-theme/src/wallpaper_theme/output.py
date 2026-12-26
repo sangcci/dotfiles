@@ -36,6 +36,7 @@ TARGETS = {
         f".local/share/themes/{name}/gnome-shell/gnome-shell.css" for name in SHELL_THEMES
     ],
     "claude.json": [".claude/themes/wallpaper.json"],
+    "claude-powerline.json": [".claude/claude-powerline.json"],
     "zed.json": [
         ".config/zed/themes/wallpaper.json",
         ".config/zqlz/themes/wallpaper.json",
