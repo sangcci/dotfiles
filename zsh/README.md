@@ -117,7 +117,6 @@ Managed via [zplug](https://github.com/zplug/zplug). If zplug is not installed, 
 | [pure](https://github.com/sindresorhus/pure) | Minimal async prompt |
 | [zsh-transient-prompt](https://github.com/olets/zsh-transient-prompt) | Collapses prompt after command execution |
 | [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting) | Fish-like syntax highlighting |
-| [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) | History-based inline suggestions |
 | [zsh-history-substring-search](https://github.com/zsh-users/zsh-history-substring-search) | Up/down search through history by substring |
 | [zsh-completions](https://github.com/zsh-users/zsh-completions) | Additional completion definitions |
 | [git (oh-my-zsh)](https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins/git) | Git aliases and helpers |
@@ -138,7 +137,6 @@ The keymap is emacs (`bindkey -e`), so the zsh defaults apply. `bindkey` lists a
 
 | Key | Action |
 |-----|--------|
-| `Ctrl+Space` / `Ctrl+f` | Accept autosuggestion, when autosuggestions are loaded |
 | `Ctrl+p` / `Ctrl+n` | History substring search up / down, when loaded |
 | `Ctrl+u` | Delete from the cursor to the start of the line |
 | `Ctrl+a` / `Ctrl+e` | Start / end of line |

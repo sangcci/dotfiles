@@ -25,7 +25,6 @@ zplug 'sindresorhus/pure', use:pure.zsh, from:github, as:theme
 
 zplug 'zsh-users/zsh-syntax-highlighting', defer:2
 zplug 'zsh-users/zsh-completions', defer:2
-zplug 'zsh-users/zsh-autosuggestions', defer:2
 zplug "zsh-users/zsh-history-substring-search", as:plugin
 zplug "olets/zsh-transient-prompt"
 
@@ -64,8 +63,6 @@ if (( $+functions[prompt_pure_set_title] )); then
 fi
 
 # ── Plugin settings ───────────────────────────────────────────────────────────
-ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#404040'
-
 # Darkvoid prompt colors
 zstyle ':prompt:pure:path' color '#d1d1d1'
 zstyle ':prompt:pure:prompt:success' color '#d3869b'

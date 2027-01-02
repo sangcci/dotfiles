@@ -5,11 +5,6 @@ bindkey -e
 # zsh 기본값(줄 전체 삭제) 대신 커서 앞만 지운다.
 bindkey '^u' backward-kill-line
 
-if (( $+widgets[autosuggest-accept] )); then
-  bindkey '^ ' autosuggest-accept
-  bindkey '^f' autosuggest-accept
-fi
-
 if (( $+widgets[history-substring-search-up] )); then
   bindkey '^p' history-substring-search-up
 fi
