@@ -30,9 +30,9 @@
       "rev": "016802de402556da54c36bd7359b441266b01cdd",
       "src": "https://github.com/stevearc/conform.nvim"
     },
-    "diffview.nvim": {
-      "rev": "4516612fe98ff56ae0415a259ff6361a89419b0a",
-      "src": "https://github.com/sindrets/diffview.nvim"
+    "diffview-plus.nvim": {
+      "rev": "d0b98e69e5bd0e4695db7e14e36582a0b8750956",
+      "src": "https://github.com/dlyongemallo/diffview-plus.nvim"
     },
     "dropbar.nvim": {
       "rev": "75df03973f3a06a85300bc8ca1f9f68e935cb78e",

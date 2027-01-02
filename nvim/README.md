@@ -42,7 +42,7 @@ nvim/.config/nvim/
 | Editor | treesitter, conform, autopairs, surround, Comment.nvim, indent-blankline, undotree |
 | Finder | telescope.nvim, telescope-cmdline.nvim |
 | Explorer | neo-tree.nvim |
-| Git | atlas.nvim, diffview.nvim, gitsigns.nvim |
+| Git | atlas.nvim, diffview-plus.nvim, gitsigns.nvim |
 | UI / utils | alpha-nvim, slimline.nvim, which-key, fidget, dropbar, garbage-day.nvim |
 
 ## Notes
