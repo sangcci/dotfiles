@@ -12,19 +12,9 @@ local function github_repo(dir)
 	end
 end
 
--- Neovim을 켠 위치의 저장소로 검색 범위를 좁힌다. git 저장소 안이면 그 저장소,
--- 아니면 두 단계 아래까지의 저장소들이다. 하나도 없으면 범위를 제한하지 않는다.
+-- Neovim을 켠 위치의 저장소로 검색 범위를 좁힌다. 하나도 없으면 범위를 제한하지 않는다.
 local function repo_scope()
-	local cwd = vim.fn.getcwd()
-	local root = vim.fs.root(cwd, ".git")
-	local dirs = root and { root } or {}
-	if not root then
-		for _, pattern in ipairs({ "*/.git", "*/*/.git" }) do
-			for _, marker in ipairs(vim.fn.globpath(cwd, pattern, false, true)) do
-				table.insert(dirs, vim.fs.dirname(marker))
-			end
-		end
-	end
+	local dirs = require("plugins.git.repos").find(vim.fn.getcwd())
 
 	local qualifiers = {}
 	for _, dir in ipairs(dirs) do

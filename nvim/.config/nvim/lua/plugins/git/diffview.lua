@@ -29,6 +29,54 @@ vim.keymap.set("n", "<leader>gc", "<cmd>DiffviewClose<cr>", { desc = "Close Diff
 vim.keymap.set("n", "<leader>gh", "<cmd>DiffviewFileHistory<cr>", { desc = "Open file history" })
 vim.keymap.set("n", "<leader>gf", "<cmd>DiffviewFileHistory %<cr>", { desc = "Open current file history" })
 
+-- 폴더 아래 여러 저장소 중 하나를 골라 diff를 새 탭에 연다.
+local function repo_status(dir, cwd)
+	local result = vim.system({ "git", "-C", dir, "status", "--porcelain", "--branch" }, { text = true }):wait()
+	if result.code ~= 0 then
+		return
+	end
+	local lines = vim.split(vim.trim(result.stdout), "\n")
+	return {
+		dir = dir,
+		name = vim.fs.relpath(cwd, dir) or vim.fs.basename(dir),
+		branch = lines[1]:gsub("^## ", ""):gsub("%.%.%.%S+", ""),
+		changes = #lines - 1,
+	}
+end
+
+local function pick_repo()
+	local cwd = vim.fn.getcwd()
+	local repos = {}
+	for _, dir in ipairs(require("plugins.git.repos").find(cwd)) do
+		table.insert(repos, repo_status(dir, cwd))
+	end
+	if #repos == 0 then
+		vim.notify("No git repository found", vim.log.levels.WARN)
+		return
+	end
+	table.sort(repos, function(a, b)
+		if (a.changes > 0) ~= (b.changes > 0) then
+			return a.changes > 0
+		end
+		return a.name < b.name
+	end)
+
+	vim.ui.select(repos, {
+		prompt = "Repositories",
+		format_item = function(repo)
+			local changes = repo.changes > 0 and (repo.changes .. " changed") or "clean"
+			return string.format("%s  [%s]  %s", repo.name, repo.branch, changes)
+		end,
+	}, function(repo)
+		if repo then
+			-- 두 번째 인자로 넘기면 공백이 있는 경로도 나뉘지 않는다.
+			require("diffview").open({}, vim.uv.fs_realpath(repo.dir))
+		end
+	end)
+end
+
+vim.keymap.set("n", "<leader>gm", pick_repo, { desc = "Open Diffview for a repository" })
+
 local function git(args)
 	local result = vim.system(vim.list_extend({ "git" }, args), { text = true }):wait()
 	if result.code == 0 then
