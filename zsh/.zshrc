@@ -16,3 +16,6 @@ source "$_ZSH/core/plugin-list.zsh"
 _dotfiles_load_plugins
 
 source "$_ZSH/core/keybinds.zsh"
+
+# Wraps the keys bound above, so it loads after keybinds.
+_dotfiles_load_plugin figxit

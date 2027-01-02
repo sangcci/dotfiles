@@ -4,7 +4,7 @@ Minimalist zsh configuration. Modular by design — zsh core stays small, and to
 
 ## Architecture
 
-`.zshrc` is the single entry point. Core modules load first, tool plugins load next, and key bindings load last so plugin-provided widgets are available.
+`.zshrc` is the single entry point. Core modules load first, tool plugins load next, and key bindings load after them so plugin-provided widgets are available. `plugins/figxit.zsh` loads last because it wraps the bound keys.
 
 ```
 .zshrc
@@ -22,7 +22,9 @@ Minimalist zsh configuration. Modular by design — zsh core stays small, and to
  ├── core/plugin-list.zsh  ordered plugin list
  ├── plugins/*.zsh         tool-specific setup, skipped safely when unavailable
  │
- └── core/keybinds.zsh     guarded bindkey setup
+ ├── core/keybinds.zsh     emacs keymap and guarded bindkey setup
+ │
+ └── plugins/figxit.zsh    completion popup
 ```
 
 ## Directory layout
@@ -46,6 +48,7 @@ zsh/.zsh/
      ├── cli.zsh
      ├── docker.zsh
      ├── envman.zsh
+     ├── figxit.zsh
      ├── fzf-git.zsh
      ├── fzf.zsh
      ├── npm.zsh
@@ -117,24 +120,34 @@ Managed via [zplug](https://github.com/zplug/zplug). If zplug is not installed, 
 | [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) | History-based inline suggestions |
 | [zsh-history-substring-search](https://github.com/zsh-users/zsh-history-substring-search) | Up/down search through history by substring |
 | [zsh-completions](https://github.com/zsh-users/zsh-completions) | Additional completion definitions |
-| [zsh-autocomplete](https://github.com/marlonrichert/zsh-autocomplete) | Show completion candidates automatically while typing |
 | [git (oh-my-zsh)](https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins/git) | Git aliases and helpers |
 
-### zsh-autocomplete
+## figxit
 
-Installed and updated through zplug (`zplug install`, `zplug update marlonrichert/zsh-autocomplete`). It replaces fzf-tab and spacue; completion candidates appear automatically while typing, using the installed zsh completion definitions.
+[figxit](https://github.com/en3sis/figxit) shows completion candidates in a popup while typing. It is in beta and installed outside zplug and Nix:
 
-Press Tab to insert the first candidate, or Down to enter the selection menu. Inside the menu, arrows move between candidates, Enter accepts, and Ctrl+G cancels. Existing Ctrl+f autosuggestion acceptance and Ctrl+p / Ctrl+n history search remain available. The final key bindings restore Autocomplete's Tab after fzf's shell integration; fzf's Ctrl+r, Ctrl+t and Alt+c shortcuts remain available.
+```sh
+curl -fsSL https://github.com/en3sis/figxit/releases/download/preview/get.sh | sh </dev/null | cat
+```
+
+Redirecting stdin and piping the output (`| cat`) keeps the installer from running `figxit setup`, which edits shell startup files. `plugins/figxit.zsh` already turns it on. `figxit config` changes its settings, and `figxit uninstall` removes it.
 
 ## Key Bindings
+
+The keymap is emacs (`bindkey -e`), so the zsh defaults apply. `bindkey` lists all of them.
 
 | Key | Action |
 |-----|--------|
 | `Ctrl+Space` / `Ctrl+f` | Accept autosuggestion, when autosuggestions are loaded |
-| `Ctrl+p` | History search up, when history-substring-search is loaded |
-| `Ctrl+n` | History search down, when history-substring-search is loaded |
-| `Tab` | Insert first zsh-autocomplete candidate |
-| `Down` | Enter completion selection menu |
+| `Ctrl+p` / `Ctrl+n` | History substring search up / down, when loaded |
+| `Ctrl+u` | Delete from the cursor to the start of the line |
+| `Ctrl+a` / `Ctrl+e` | Start / end of line |
+| `Alt+b` / `Alt+f` | Back / forward one word |
+| `Ctrl+w` / `Ctrl+k` / `Ctrl+y` | Delete previous word / to end of line / paste it back |
+| `Alt+.` | Last argument of the previous command |
+| `Alt+q` | Set the current line aside until the next prompt |
+| `Ctrl+r` / `Ctrl+t` / `Alt+c` | fzf history / files / directory |
+| `Tab`, `Enter`, `Up`, `Down`, `Esc` | Drive the figxit popup while it is open |
 
 ## Notable Aliases / Functions
 
