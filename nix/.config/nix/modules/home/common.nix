@@ -77,7 +77,6 @@ in
     # Git / GitHub
     gh
     delta
-    fzf-git-sh
     lefthook
     tuicr
 

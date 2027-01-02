@@ -3,7 +3,6 @@ DOTFILES_PLUGINS=(
   zplug
   zoxide
   fzf
-  fzf-git
   cli
   bun
   uv

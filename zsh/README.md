@@ -49,7 +49,6 @@ zsh/.zsh/
      ├── docker.zsh
      ├── envman.zsh
      ├── figxit.zsh
-     ├── fzf-git.zsh
      ├── fzf.zsh
      ├── npm.zsh
      ├── postgresql.zsh
@@ -69,7 +68,6 @@ DOTFILES_PLUGINS=(
   zplug
   zoxide
   fzf
-  fzf-git
   cli
   bun
   uv
